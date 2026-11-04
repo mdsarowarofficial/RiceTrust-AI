@@ -8,7 +8,7 @@ import ui
 from utils import C, get_pipeline, get_val_b
 from src import robustness as RB
 
-ui.setup("Robustness Lab", "🧪", "Shake the measurements and watch the model react (validation data, never the test set)")
+ui.setup("Robustness Lab", "flask", "Shake the measurements and watch the model react (validation data, never the test set)")
 tp = get_pipeline()
 vb = get_val_b()
 X, y = vb[C.FEATURE_COLS], vb[C.TARGET_COL].values
@@ -21,8 +21,8 @@ def scale_curve():
 
 
 c1, c2 = st.columns(2)
-noise = c1.slider("🎲 Gaussian measurement noise (%)", 0.0, 15.0, 0.0, 0.5)
-scale = c2.slider("📷 Camera scale factor (1.00 = same distance)", 0.85, 1.15, 1.00, 0.01)
+noise = c1.slider("Gaussian measurement noise (%)", 0.0, 15.0, 0.0, 0.5)
+scale = c2.slider("Camera scale factor (1.00 = same distance)", 0.85, 1.15, 1.00, 0.01)
 Xp = RB.camera_scale(X, scale)
 if noise > 0:
     Xp = RB.gaussian_noise(Xp, noise)
@@ -30,10 +30,11 @@ pred, pred0 = tp.model.predict(Xp), tp.model.predict(X)
 out = tp.predict(Xp)
 acc = float((pred == y).mean())
 m = st.columns(4)
-m[0].metric("Accuracy (forced)", f"{acc:.3f}")
-m[1].metric("Flip rate", f"{(pred != pred0).mean():.3f}")
-m[2].metric("Flagged Unknown", f"{(out.decision == 'Unknown').mean():.3f}")
-m[3].metric("Needs Inspection", f"{(out.decision == 'Needs Inspection').mean():.3f}")
+m[0].markdown(ui.stat(f"{acc:.3f}", "Accuracy, forced answer", ui.GREEN if acc > .95 else "#f87171"), unsafe_allow_html=True)
+m[1].markdown(ui.stat(f"{(pred != pred0).mean():.3f}", "Flip rate", "#fbbf24"), unsafe_allow_html=True)
+m[2].markdown(ui.stat(f"{(out.decision == 'Unknown').mean():.3f}", "Flagged Unknown", "#f87171"), unsafe_allow_html=True)
+m[3].markdown(ui.stat(f"{(out.decision == 'Needs Inspection').mean():.3f}", "Needs Inspection", "#fbbf24"), unsafe_allow_html=True)
+st.markdown("<br>", unsafe_allow_html=True)
 
 a, b = st.columns(2)
 with a:
@@ -41,17 +42,17 @@ with a:
     fig = go.Figure()
     fig.add_scatter(x=s, y=accs, mode="lines+markers", name="accuracy vs scale", line=dict(color=ui.GREEN, width=3))
     fig.add_scatter(x=[scale], y=[acc], mode="markers", name="you are here (incl. noise)",
-                    marker=dict(size=16, color="#c62828", symbol="diamond"))
+                    marker=dict(size=16, color="#fbbf24", symbol="diamond", line=dict(color="#fff", width=2)))
     fig.update_layout(title="Accuracy as the camera moves", xaxis_title="scale", yaxis=dict(range=[0.7, 1.0]))
-    st.plotly_chart(ui.style_fig(fig, 340), width="stretch")
+    st.plotly_chart(ui.style_fig(fig, 350), width="stretch")
 with b:
     counts = out.decision.value_counts()
     fig = go.Figure(go.Bar(x=list(counts.index), y=list(counts.values), marker_color=[ui.PALETTE[k] for k in counts.index]))
     fig.update_layout(title="What the system answers now (validation grains)")
-    st.plotly_chart(ui.style_fig(fig, 340), width="stretch")
+    st.plotly_chart(ui.style_fig(fig, 350), width="stretch")
 if scale != 1.0 and (out.decision == "Unknown").mean() < 0.05 and acc < 0.95:
     ui.notice("Accuracy dropped but the system hardly says Unknown: <b>it is not protected against a camera-distance shift</b>. "
-              "This is a known limitation (see Results, RQ6).", "red")
+              "This is a known limitation (Results, RQ6).", "red")
 else:
-    ui.notice("Camera scale: lengths × s, areas × s², ratios unchanged. Try 1.10 to see the weakness.", "blue")
+    ui.notice("Camera scale: lengths x s, areas x s squared, ratios unchanged. Try 1.10 to see the weakness.")
 ui.footer()

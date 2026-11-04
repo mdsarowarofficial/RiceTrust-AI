@@ -30,7 +30,7 @@ Notebooks 01-12 are executed with saved outputs. Test set was used only in noteb
 
 ## Status
 - [x] Notebooks 00-12 (executed), `src/`, tests (5 pass)
-- [x] Streamlit app: Home, Predict, Batch CSV, Results, Robustness Lab, Photo Analyzer (experimental)
+- [x] Streamlit app (dark theme, custom SVG icons, Plotly charts): Home, Predict, Batch CSV, Results, Robustness Lab, Photo Analyzer (experimental)
 - [x] D2 unseen-variety experiments, scale-free model
 - [x] Final report draft: `reports/FINAL_REPORT.md`; viva practice: `reports/VIVA_QA.md`
 - [x] Slides: `presentation/RiceTrust_Proposal.pptx`, `presentation/RiceTrust_Final.pptx` (rebuild with `python presentation/build_slides.py`)

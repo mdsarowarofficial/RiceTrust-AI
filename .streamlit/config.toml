@@ -1,10 +1,12 @@
 [theme]
-base = "light"
-primaryColor = "#2e7d32"
-backgroundColor = "#f6f8f3"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#1d2b1f"
-font = "sans serif"
+base = "dark"
+primaryColor = "#34d399"
+backgroundColor = "#0a100d"
+secondaryBackgroundColor = "#111a15"
+textColor = "#e6efe9"
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+baseRadius = "12px"
+borderColor = "#1f2e25"
 
 [browser]
 gatherUsageStats = false
