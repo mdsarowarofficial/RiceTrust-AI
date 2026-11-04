@@ -61,3 +61,26 @@ def test_good_inputs_work(pipe_and_rows):
     assert len(tp.predict(vb.head(5))) == 5                           # extra columns ignored
     assert len(tp.predict(vb[C.FEATURE_COLS].head(1))) == 1           # single row
     assert len(tp.predict(vb[C.FEATURE_COLS].head(5).astype(str))) == 5  # numbers as text
+
+
+def _tiles(step):
+    import glob
+    import cv2
+    import numpy as np
+    fs = sorted(glob.glob(str(C.DATA_EXTERNAL / "images" / "Jasmine" / "*.jpg")))[:6]
+    ims = [cv2.imread(f) for f in fs]
+    canvas = np.zeros((520, 520, 3), np.uint8)
+    pos = [(0, 5), (step, 15), (2 * step, 5), (0, step + 5), (step, step + 15), (2 * step, step + 5)]
+    for im, (x, y) in zip(ims, pos):
+        h, w = im.shape[:2]
+        roi = canvas[y:y + h, x:x + w]
+        canvas[y:y + h, x:x + w] = np.maximum(roi, im[:roi.shape[0], :roi.shape[1]])
+    return cv2.cvtColor(canvas, cv2.COLOR_BGR2GRAY)
+
+
+def test_photo_merge_guard():
+    from src.image_features import features_all_grains
+    _, _, m_clean = features_all_grains(_tiles(150))     # grains separate
+    _, _, m_touch = features_all_grains(_tiles(120))     # two grains overlap
+    assert m_clean.sum() == 0
+    assert m_touch.sum() >= 1

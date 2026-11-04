@@ -126,7 +126,7 @@ div[data-testid="stMetricValue"] { font-family:var(--mono); }
 [data-testid="stImage"] img { border-radius:12px; background:#fff; padding:6px; }
 [data-testid="stFileUploaderDropzone"] { border:1.5px dashed rgba(52,211,153,.4); border-radius:16px; background:rgba(52,211,153,.04); }
 .footer { text-align:center; color:#5f7566; font-size:.78rem; margin-top:40px; padding-top:18px; border-top:1px solid var(--line); letter-spacing:.02em; }
-@media (max-width: 900px) { .flow { grid-template-columns:repeat(2,1fr);} .hero svg.art { display:none; } .hero h1 { font-size:2rem; } }
+@media (max-width: 900px) { .flow { grid-template-columns:repeat(2,1fr);} .step:not(:last-child):after { display:none; } .hero svg.art { display:none; } .hero h1 { font-size:2rem; } }
 </style>
 """
 

@@ -70,15 +70,17 @@ def extract_folder(root):
 
 
 def features_all_grains(gray, min_area_frac=0.3):
-    """Multi-grain photo -> (DataFrame of per-grain features, list of contours).
-    Grains = external contours with area >= min_area_frac * median area; border-touching blobs are dropped."""
+    """Multi-grain photo -> (DataFrame of per-grain features, list of contours, bool array 'suspect_merged').
+    Grains = external contours with area >= min_area_frac * median area; border-touching blobs are dropped.
+    suspect_merged marks blobs that probably are 2+ touching grains (low solidity, or area > 1.6x the 25th-percentile
+    area); they should not be classified as single grains."""
     mask = _grain_mask(gray)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     h, w = gray.shape
     cnts = [c for c in cnts if cv2.contourArea(c) >= 30]
     if not cnts:
-        return pd.DataFrame(columns=C.FEATURE_COLS), []
+        return pd.DataFrame(columns=C.FEATURE_COLS), [], np.zeros(0, bool)
     med = float(np.median([cv2.contourArea(c) for c in cnts]))
     keep, rows = [], []
     for c in cnts:
@@ -90,4 +92,9 @@ def features_all_grains(gray, min_area_frac=0.3):
         f = features_from_mask(single)
         if f is not None:
             rows.append(f); keep.append(c)
-    return pd.DataFrame(rows, columns=C.FEATURE_COLS), keep
+    df = pd.DataFrame(rows, columns=C.FEATURE_COLS)
+    if df.empty:
+        return df, keep, np.zeros(0, bool)
+    solidity = (df.Area / df.ConvexArea).values
+    suspect = (solidity < 0.93) | (df.Area.values > 1.6 * np.percentile(df.Area.values, 25))
+    return df, keep, suspect
