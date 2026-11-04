@@ -20,6 +20,8 @@ Plan source: `RiceTrust_AI_Complete_Guide.pdf`. Say "continue" to resume from th
 - Photo Analyzer page (browser-tested), `use_container_width` warning fixed.
 - Final report draft `reports/FINAL_REPORT.md`, viva Q&A `reports/VIVA_QA.md`, slides in `presentation/` (python presentation/build_slides.py), versions.txt, local git repo (1 commit, not pushed).
 
+## Also done: screenshots in report, report PDF (17 p), slides restyled dark + PDF, reports/FINAL_CHECKLIST.md, QA rounds 1-2
+
 ## TODO (only the human can do these)
 1. Fill team names/IDs/course in report and slides; verify the 14 references; add app screenshots.
 2. Create GitHub repo and push (git remote add origin ...; git push), add link to report appendix.

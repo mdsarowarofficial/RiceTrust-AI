@@ -1,6 +1,6 @@
 # RiceTrust AI: An Explainable, Uncertainty-Aware and Robust Tabular AI System for Rice Variety Verification
 
-AI Lab Project - 5-member team - November 2026
+AI Lab Project - 5-member team - November 2026  
 Team members: [fill in names and IDs] - Course: [fill in] - Instructor: [fill in]
 
 > Every number in this report comes from `reports/results/` (CSV/JSON files produced by notebooks 01-12). The test set was used once, in notebook 12. Figures are in `reports/figures/`.
@@ -65,6 +65,14 @@ Figures: `eda_class_balance.png`, `eda_histograms.png`, `eda_boxplots.png`, `eda
 - Several features are strongly related (Area, ConvexArea and EquivDiameter are all size measures; MajorAxisLength, Eccentricity and AspectRation are all elongation measures). This explains why SHAP gives zero weight to some of them (section 10).
 - The two classes differ clearly in grain width and roundness, which is why a very simple model already reaches about 98.4% (RQ7).
 
+![Figure 5.1 Class balance of D1.](figures/eda_class_balance.png)
+
+*Figure 5.1 Class balance of D1.*
+
+![Figure 5.2 Feature histograms by class.](figures/eda_histograms.png)
+
+*Figure 5.2 Feature histograms by class.*
+
 ## 6. Methodology
 
 **Pipeline** (`src/pipeline.py`, class `TrustPipeline`):
@@ -104,6 +112,10 @@ Six model families were compared with 5-fold stratified CV on the training set: 
 
 All six models lie between 98.85% and 98.95%, within about one standard deviation of each other. **No model is clearly better**; the task is easy. (`model_comparison.png`)
 
+![Figure 9.1 Cross-validated accuracy of the six models.](figures/model_comparison.png)
+
+*Figure 9.1 Cross-validated accuracy of the six models.*
+
 ### RQ2 - Calibration (Val-B)
 
 | Method | Brier | ECE |
@@ -114,6 +126,10 @@ All six models lie between 98.85% and 98.95%, within about one standard deviatio
 
 The raw model was already well calibrated; Platt gives a small gain (isotonic has lower ECE but a worse Brier score, so we chose Platt). On the test set: Brier 0.00855 -> 0.00851, ECE 0.0047 -> 0.0033. (`reliability_diagram.png`)
 
+![Figure 9.2 Reliability diagram on Val-B.](figures/reliability_diagram.png)
+
+*Figure 9.2 Reliability diagram on Val-B.*
+
 ### RQ3 - Conformal prediction and selective prediction (Val-B, 200 random splits)
 
 | alpha | Target coverage | Mean coverage | Min coverage | Both-class sets | Empty sets |
@@ -123,6 +139,10 @@ The raw model was already well calibrated; Platt gives a small gain (isotonic ha
 | 0.10 | 0.90 | 0.9009 | 0.8571 | 0% | 9.76% |
 
 Average coverage matches the target. A single split can miss it by 3-4 points (minimum 0.857 at alpha 0.10), so one split should not be read as a failure of the guarantee, which is marginal and holds on average. At alpha 0.05 and 0.10 the model is so confident that sets are empty rather than containing both classes, which would give "Unknown" instead of "Needs Inspection". We therefore chose **alpha = 0.01**. On the test set: coverage 0.993, 0.7% both-class sets. (`coverage_error_curve.png`, `selective_valB.csv`)
+
+![Figure 9.3 Selective prediction: error against coverage.](figures/coverage_error_curve.png)
+
+*Figure 9.3 Selective prediction: error against coverage.*
 
 ### RQ4 - OOD detection
 
@@ -142,9 +162,17 @@ Average coverage matches the target. A single split can miss it by 3-4 points (m
 
 *Scale-free shape model (Eccentricity, Roundness, AspectRation, Extent; `cross_dataset_scale_free.csv`).* Accuracy on D1 Val-B drops to 0.956, but D2 Jasmine is recognised as Jasmine 99.7% of the time, and the shape-based OOD check flags Basmati 94.7% and Karacadag 90.6%. It does **not** flag Arborio (3.1%) or Ipsala (0%), whose shapes resemble Gonen. So shape alone catches some unseen varieties and misses others. The app shows this check next to the main decision. (`cross_dataset_ood.png`)
 
+![Figure 9.4 OOD scores on D2 varieties.](figures/cross_dataset_ood.png)
+
+*Figure 9.4 OOD scores on D2 varieties.*
+
 ### RQ5 - Feature importance (SHAP)
 
 Mean absolute SHAP: MinorAxisLength 3.99, Roundness 1.49, ConvexArea 1.19, Area 0.81, Eccentricity 0.55, MajorAxisLength 0.32, Perimeter 0.23, Extent 0.21, EquivDiameter 0, AspectRation 0. The two zeros mean XGBoost found them redundant given other features, not that they are unimportant in general. Individual waterfall plots for a correct, a wrong and a borderline sample are in `shap_waterfall_*.png`; the beeswarm is `shap_beeswarm.png`.
+
+![Figure 9.5 SHAP beeswarm (global importance).](figures/shap_beeswarm.png)
+
+*Figure 9.5 SHAP beeswarm (global importance).*
 
 ### RQ6 - Robustness (Val-B)
 
@@ -162,9 +190,17 @@ Mean absolute SHAP: MinorAxisLength 3.99, Roundness 1.49, ConvexArea 1.19, Area 
 
 The model is stable to small random noise (up to 2%). **Camera scale is the real weakness**: a 10% size change cuts accuracy to 0.85, because the model relies on absolute size, not only on shape. The decision rule barely reacts: on the test set the Unknown rate at x1.1 is 0.2%. So the system is not protected against a change of camera distance. (`robustness_curves.png`; test-set numbers in `final_test_results.json`)
 
+![Figure 9.6 Accuracy and flip rate under noise and camera scale.](figures/robustness_curves.png)
+
+*Figure 9.6 Accuracy and flip rate under noise and camera scale.*
+
 ### RQ7 - Minimal features (5-fold CV, features added in SHAP order)
 
 One feature (MinorAxisLength) gives 98.41% with Logistic Regression and 98.37% with XGBoost, against 98.85% and 98.83% with all ten. Two features (adding Roundness) reach 98.65% (LR) and 98.82% (XGBoost). A cheap two-measurement device would lose under half a percentage point. (`feature_subsets.png`)
+
+![Figure 9.7 Accuracy against number of features.](figures/feature_subsets.png)
+
+*Figure 9.7 Accuracy against number of features.*
 
 ### Final test set (notebook 12, evaluated once)
 
@@ -199,7 +235,35 @@ Streamlit app (`streamlit run app/app.py`):
 - **Robustness Lab** - choose noise or scale and see accuracy and flip rate live.
 - **Photo Analyzer** - grain photo to per-grain decisions (experimental).
 
-Five automated tests pass (`python -m pytest tests -q`). *(Insert screenshots of each page here.)* **Photo Analyzer** (experimental): upload a photo of separated grains; each grain is segmented with OpenCV, measured in pixels and given a decision, with per-decision percentages and a CSV download. Tested in the browser with a tiled photo of 12 real D2 Basmati grains: all 12 were labelled Jasmine by the main model, and the shape check flagged all 12, which reproduces the RQ4 finding. Blobs that look like two or more touching grains (low solidity, or area above 1.6 times the 25th-percentile area) are skipped and reported, because a merged blob would otherwise be classified as one oversized grain. On synthetic touching-grain photos built from real D2 images this guard caught the one merged blob in a partly touching photo and 2 of the 3 merged blobs in a fully merged photo, with no false alarms on 12-grain clean photos (the third merged blob was still labelled Unknown by the main system); it is a heuristic, not a segmentation fix. Measurements are in pixels, so results depend on camera distance.
+The app has a dark theme with custom SVG icons and interactive Plotly charts. Twenty automated tests pass (`python -m pytest tests -q`), covering page loading, demo grains, invalid input and the touching-grain guard; the pages were also exercised in Chrome (uploads, sliders, tabs, a 390 px mobile layout).
+
+![Home page: headline results and the decision pipeline](screenshots/01_home.jpg)
+
+*Figure 11.1 Home page.*
+
+![Predict page: decision card, calibrated probability gauge and chips](screenshots/02_predict_jasmine.jpg)
+
+*Figure 11.2 Predict page for a normal Jasmine grain.*
+
+![Predict page for a real Basmati grain: still labelled Jasmine, but the shape check warns](screenshots/03_predict_basmati_warning.jpg)
+
+*Figure 11.3 A real unseen variety (Basmati). The main model answers Jasmine, and only the scale-free shape check raises a warning. This is the RQ4 limitation shown live.*
+
+![Results page, RQ4 tab](screenshots/04_results_rq4.jpg)
+
+*Figure 11.4 Results page, unseen varieties.*
+
+![Robustness Lab at camera scale 1.10: accuracy 0.849](screenshots/05_robustness_lab.jpg)
+
+*Figure 11.5 Robustness Lab at scale 1.10: accuracy 0.849, flip rate 0.148.*
+
+![Photo Analyzer with 12 grains outlined and classified](screenshots/06_photo_analyzer.jpg)
+
+*Figure 11.6 Photo Analyzer on a 12-grain photo built from real D2 Jasmine images.*
+
+![Batch CSV results for 200 validation grains](screenshots/07_batch_csv.jpg)
+
+*Figure 11.7 Batch CSV: 200 validation grains (98 Jasmine, 101 Gonen, 1 Unknown).* **Photo Analyzer** (experimental): upload a photo of separated grains; each grain is segmented with OpenCV, measured in pixels and given a decision, with per-decision percentages and a CSV download. Tested in the browser with a tiled photo of 12 real D2 Basmati grains: all 12 were labelled Jasmine by the main model, and the shape check flagged all 12, which reproduces the RQ4 finding. Blobs that look like two or more touching grains (low solidity, or area above 1.6 times the 25th-percentile area) are skipped and reported, because a merged blob would otherwise be classified as one oversized grain. On synthetic touching-grain photos built from real D2 images this guard caught the one merged blob in a partly touching photo and 2 of the 3 merged blobs in a fully merged photo, with no false alarms on 12-grain clean photos (the third merged blob was still labelled Unknown by the main system); it is a heuristic, not a segmentation fix. Measurements are in pixels, so results depend on camera distance.
 
 ## 12. Limitations and Future Work
 

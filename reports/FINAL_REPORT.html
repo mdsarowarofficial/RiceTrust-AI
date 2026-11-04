@@ -1,0 +1,465 @@
+<!doctype html><html><head><meta charset='utf-8'><title>RiceTrust AI - Final Report</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1a1a1a; }
+h1 { font-size: 20pt; color: #14532d; border-bottom: 3px solid #34d399; padding-bottom: 6px; }
+h2 { font-size: 15pt; color: #14532d; margin-top: 22px; border-bottom: 1px solid #cfe8d8; padding-bottom: 3px; page-break-after: avoid; }
+h3 { font-size: 12pt; color: #1f6b3d; page-break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 9.5pt; }
+tr { page-break-inside: avoid; }
+th { background: #e6f4ec; text-align: left; }
+th, td { border: 1px solid #b9d6c4; padding: 4px 7px; }
+code { background: #f1f5f2; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; }
+blockquote { border-left: 4px solid #34d399; margin: 10px 0; padding: 4px 12px; background: #f4faf6; color: #333; }
+img { max-width: 100%; border: 1px solid #ccc; border-radius: 4px; page-break-inside: avoid; }
+p em { color: #444; }
+hr { border: 0; border-top: 1px solid #ddd; }
+</style></head><body><h1>RiceTrust AI: An Explainable, Uncertainty-Aware and Robust Tabular AI System for Rice Variety Verification</h1>
+<p>AI Lab Project - 5-member team - November 2026<br />
+Team members: [fill in names and IDs] - Course: [fill in] - Instructor: [fill in]</p>
+<blockquote>
+<p>Every number in this report comes from <code>reports/results/</code> (CSV/JSON files produced by notebooks 01-12). The test set was used once, in notebook 12. Figures are in <code>reports/figures/</code>.</p>
+</blockquote>
+<hr />
+<h2>1. Introduction</h2>
+<p>Rice is sold under many variety names, and a buyer usually cannot tell varieties apart by eye. A classifier that reads grain measurements can help, but accuracy alone is not enough for a real checking tool. A model that is 99% accurate still has to answer three more questions: why did it answer this way, how sure is it (and is that number honest), and what does it do with a grain it has never seen?</p>
+<p>This project builds <strong>RiceTrust AI</strong>, a tabular system that looks at 10 shape measurements of one rice grain and answers <em>Jasmine</em>, <em>Gonen</em>, <em>Needs Inspection</em> or <em>Unknown</em>. Around the classifier we add five trust layers: SHAP explanation, probability calibration, conformal prediction (abstain when unsure), out-of-distribution (OOD) detection, and a controlled robustness test. We also test the system on four rice varieties it was never trained on (Basmati, Arborio, Ipsala, Karacadag), using image data, to check whether it really says "Unknown".</p>
+<h2>2. Problem Statement and Objectives</h2>
+<p><strong>Problem.</strong> Standard classifiers on the Jasmine/Gonen data reach about 99% accuracy easily, so accuracy does not separate good work from average work. What is missing is a system that knows when it should not answer.</p>
+<p><strong>Research questions</strong></p>
+<table>
+<thead>
+<tr>
+<th>RQ</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RQ1</td>
+<td>Which model family works best on D1, and do the differences matter?</td>
+</tr>
+<tr>
+<td>RQ2</td>
+<td>Is the model's probability trustworthy, and does calibration help?</td>
+</tr>
+<tr>
+<td>RQ3</td>
+<td>Can conformal prediction give a guaranteed coverage and let the system abstain?</td>
+</tr>
+<tr>
+<td>RQ4</td>
+<td>Can the system detect samples from varieties it has not seen?</td>
+</tr>
+<tr>
+<td>RQ5</td>
+<td>Which features drive the decision (SHAP)?</td>
+</tr>
+<tr>
+<td>RQ6</td>
+<td>How stable is the answer under measurement noise and camera-scale change?</td>
+</tr>
+<tr>
+<td>RQ7</td>
+<td>How few features are enough?</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Scope: what we do not do.</strong> We do not claim "world first". We do not detect adulteration, freshness or quality, because the data has no such labels. We do not claim to work on Bangladeshi rice varieties, because we have no data for them.</p>
+<h2>3. Literature Review</h2>
+<p><em>Citations below are from the authors' background knowledge and must be checked against the original papers (title, year, venue, numbers) before submission.</em></p>
+<p><strong>Rice classification.</strong> Cinar and Koklu (2019) classified Jasmine-like and Gonen-like rice with morphological features and several classical models, and Koklu, Cinar and Taspinar (2021) classified five varieties (Arborio, Basmati, Ipsala, Jasmine, Karacadag) from images with CNNs and feature-based models. These works report high accuracy, which matches our finding that D1 is an easy dataset. They do not study uncertainty or unseen varieties.</p>
+<p><strong>Explainability.</strong> Lundberg and Lee (2017) introduced SHAP, which assigns each feature a contribution to a single prediction; Lundberg et al. (2020) gave a fast exact version for tree models. We use TreeSHAP for the XGBoost model.</p>
+<p><strong>Calibration.</strong> Platt (1999) and Zadrozny and Elkan (2002) proposed sigmoid and isotonic calibration. Guo et al. (2017) showed that modern models are often over-confident and popularised expected calibration error (ECE). Niculescu-Mizil and Caruana (2005) compared calibration methods for boosted trees and others.</p>
+<p><strong>Conformal prediction.</strong> Vovk, Gammerman and Shafer (2005) developed conformal prediction; Angelopoulos and Bates (2021) give a gentle introduction to the split (inductive) version we use, with a marginal coverage guarantee under exchangeability.</p>
+<p><strong>Out-of-distribution detection.</strong> Liu, Ting and Zhou (2008) proposed Isolation Forest, which scores a point by how quickly random splits isolate it. Hendrycks and Gimpel (2017) is the usual baseline for detecting OOD inputs from model confidence. Ovadia et al. (2019) showed that predictive uncertainty degrades under dataset shift.</p>
+<p><strong>Gradient boosting.</strong> Chen and Guestrin (2016) is the XGBoost paper.</p>
+<p><strong>Gap.</strong> Rice work in the literature focuses on accuracy, mostly with image CNNs. We combine calibration, conformal abstention, OOD detection and robustness testing in one tabular rice system, and we evaluate it on real unseen varieties, reporting where it fails.</p>
+<h2>4. Dataset</h2>
+<p><strong>D1 - Rice Type Classification (Kaggle, <code>mssmartypants/rice-type-classification</code>).</strong> File <code>riceClassification.csv</code>, 18,185 rows, 12 columns: <code>id</code>, <code>Class</code> and 10 numeric features (Area, MajorAxisLength, MinorAxisLength, Eccentricity, ConvexArea, EquivDiameter, Extent, Perimeter, Roundness, AspectRation - the spelling "AspectRation" is the original). Checks (notebook 01): no missing values, no duplicate rows (excluding id), no non-positive Area, Eccentricity inside [0, 1]. Class 1 has 9,985 rows (54.9%) and class 0 has 8,200 (45.1%). The dataset page lists Jasmine = 9,985 and Gonen = 8,200, so we map 1 = Jasmine and 0 = Gonen; this is inferred from counts and should be confirmed. The way the measurements were taken is not documented.</p>
+<p><strong>D2 - Rice Image Dataset (Koklu, Kaggle <code>muratkokludataset/rice-image-dataset</code>).</strong> 75,000 images, five varieties (15,000 each). We sampled 1,500 images per variety (seed 42) and extracted the same 10 shape features with OpenCV (<code>src/image_features.py</code>, segmentation checked in <code>d2_segmentation_check.png</code>). Basmati, Arborio, Ipsala and Karacadag are used as unseen varieties; D2 Jasmine is used as a different measurement source of a known class.</p>
+<p><strong>Split.</strong> Stratified 60/20/20, seed 42: train 10,911, Val-A 1,818, Val-B 1,819, test 3,637. Val-A fits the calibrator; Val-B fits the conformal threshold and the OOD threshold; the test set is touched only in notebook 12.</p>
+<h2>5. Exploratory Data Analysis</h2>
+<p>Figures: <code>eda_class_balance.png</code>, <code>eda_histograms.png</code>, <code>eda_boxplots.png</code>, <code>eda_correlation.png</code>.</p>
+<ul>
+<li>Classes are mildly imbalanced (54.9% / 45.1%), so we use stratified splits and report F1 as well as accuracy.</li>
+<li>Several features are strongly related (Area, ConvexArea and EquivDiameter are all size measures; MajorAxisLength, Eccentricity and AspectRation are all elongation measures). This explains why SHAP gives zero weight to some of them (section 10).</li>
+<li>The two classes differ clearly in grain width and roundness, which is why a very simple model already reaches about 98.4% (RQ7).</li>
+</ul>
+<p><img alt="Figure 5.1 Class balance of D1." src="figures/eda_class_balance.png" /></p>
+<p><em>Figure 5.1 Class balance of D1.</em></p>
+<p><img alt="Figure 5.2 Feature histograms by class." src="figures/eda_histograms.png" /></p>
+<p><em>Figure 5.2 Feature histograms by class.</em></p>
+<h2>6. Methodology</h2>
+<p><strong>Pipeline</strong> (<code>src/pipeline.py</code>, class <code>TrustPipeline</code>):</p>
+<ol>
+<li>Validate input (all 10 columns present, numeric, Area &gt; 0).</li>
+<li>XGBoost gives a raw probability of class 1 (Jasmine).</li>
+<li>A Platt calibrator (fit on Val-A) turns it into a calibrated probability.</li>
+<li>Split conformal prediction (fit on Val-B, alpha = 0.01) produces a prediction set: {Gonen}, {Jasmine}, {both} or empty. The score is 1 minus the probability of the true class.</li>
+<li>An Isolation Forest (300 trees, on standardised features, fit on train) scores how unusual the sample is; the threshold is the 99th percentile of Val-B scores.</li>
+<li>Decision rule, in this order: OOD flag -&gt; <strong>Unknown</strong>; empty set -&gt; <strong>Unknown</strong>; both classes in the set -&gt; <strong>Needs Inspection</strong>; single class -&gt; that variety.</li>
+</ol>
+<p>Seed 42 everywhere. Thresholds are set on validation data only.</p>
+<h2>7. Model Development</h2>
+<p>Six model families were compared with 5-fold stratified CV on the training set: Logistic Regression, KNN, SVM, Random Forest, XGBoost and an MLP (scaling inside the pipeline so CV folds do not leak). Random Forest and XGBoost were tuned with randomised search; the chosen XGBoost settings are n_estimators 150, max_depth 4, learning_rate 0.1, subsample 0.8 (<code>best_model.json</code>). XGBoost was kept as the main model because it has the best ROC-AUC and is fast (0.7 s to train); the accuracy differences between models are not meaningful (section 9, RQ1). Logistic Regression is kept as the simple baseline.</p>
+<h2>8. Experimental Setup</h2>
+<ul>
+<li>Metrics: accuracy, F1, ROC-AUC; Brier score and ECE (10 bins) for calibration; coverage and set size for conformal; AUROC and flag rate for OOD; flip rate (share of predictions that change) for robustness.</li>
+<li>Seed 42; 5-fold CV; test set used once.</li>
+<li>Software: Python 3.12.10, numpy 2.5.4, pandas 3.1.0, scikit-learn 1.9.1, xgboost 3.4.1, shap 0.54.1, streamlit 1.66.1, opencv-python-headless 5.0.0.93 (see <code>requirements.txt</code>).</li>
+<li>Hardware: AMD 12-thread laptop CPU, Windows 11; no GPU needed.</li>
+</ul>
+<h2>9. Results</h2>
+<h3>RQ1 - Model comparison (5-fold CV, train set)</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Accuracy</th>
+<th>F1</th>
+<th>ROC-AUC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XGBoost</td>
+<td>0.9885 +- 0.0007</td>
+<td>0.9895</td>
+<td>0.9992 +- 0.0002</td>
+</tr>
+<tr>
+<td>Random Forest</td>
+<td>0.9886 +- 0.0016</td>
+<td>0.9897</td>
+<td>0.9991</td>
+</tr>
+<tr>
+<td>MLP</td>
+<td>0.9894 +- 0.0005</td>
+<td>0.9903</td>
+<td>0.9991</td>
+</tr>
+<tr>
+<td>Logistic Regression</td>
+<td>0.9885 +- 0.0015</td>
+<td>0.9896</td>
+<td>0.9986</td>
+</tr>
+<tr>
+<td>SVM</td>
+<td>0.9895 +- 0.0018</td>
+<td>0.9904</td>
+<td>0.9985</td>
+</tr>
+<tr>
+<td>KNN</td>
+<td>0.9888 +- 0.0014</td>
+<td>0.9898</td>
+<td>0.9975</td>
+</tr>
+</tbody>
+</table>
+<p>All six models lie between 98.85% and 98.95%, within about one standard deviation of each other. <strong>No model is clearly better</strong>; the task is easy. (<code>model_comparison.png</code>)</p>
+<p><img alt="Figure 9.1 Cross-validated accuracy of the six models." src="figures/model_comparison.png" /></p>
+<p><em>Figure 9.1 Cross-validated accuracy of the six models.</em></p>
+<h3>RQ2 - Calibration (Val-B)</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Brier</th>
+<th>ECE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw XGBoost</td>
+<td>0.01091</td>
+<td>0.00818</td>
+</tr>
+<tr>
+<td>Platt</td>
+<td>0.01057</td>
+<td>0.00705</td>
+</tr>
+<tr>
+<td>Isotonic</td>
+<td>0.01128</td>
+<td>0.00664</td>
+</tr>
+</tbody>
+</table>
+<p>The raw model was already well calibrated; Platt gives a small gain (isotonic has lower ECE but a worse Brier score, so we chose Platt). On the test set: Brier 0.00855 -&gt; 0.00851, ECE 0.0047 -&gt; 0.0033. (<code>reliability_diagram.png</code>)</p>
+<p><img alt="Figure 9.2 Reliability diagram on Val-B." src="figures/reliability_diagram.png" /></p>
+<p><em>Figure 9.2 Reliability diagram on Val-B.</em></p>
+<h3>RQ3 - Conformal prediction and selective prediction (Val-B, 200 random splits)</h3>
+<table>
+<thead>
+<tr>
+<th>alpha</th>
+<th>Target coverage</th>
+<th>Mean coverage</th>
+<th>Min coverage</th>
+<th>Both-class sets</th>
+<th>Empty sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.01</td>
+<td>0.99</td>
+<td>0.9913</td>
+<td>0.9791</td>
+<td>1.29%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>0.05</td>
+<td>0.95</td>
+<td>0.9508</td>
+<td>0.9176</td>
+<td>0%</td>
+<td>4.69%</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td>0.90</td>
+<td>0.9009</td>
+<td>0.8571</td>
+<td>0%</td>
+<td>9.76%</td>
+</tr>
+</tbody>
+</table>
+<p>Average coverage matches the target. A single split can miss it by 3-4 points (minimum 0.857 at alpha 0.10), so one split should not be read as a failure of the guarantee, which is marginal and holds on average. At alpha 0.05 and 0.10 the model is so confident that sets are empty rather than containing both classes, which would give "Unknown" instead of "Needs Inspection". We therefore chose <strong>alpha = 0.01</strong>. On the test set: coverage 0.993, 0.7% both-class sets. (<code>coverage_error_curve.png</code>, <code>selective_valB.csv</code>)</p>
+<p><img alt="Figure 9.3 Selective prediction: error against coverage." src="figures/coverage_error_curve.png" /></p>
+<p><em>Figure 9.3 Selective prediction: error against coverage.</em></p>
+<h3>RQ4 - OOD detection</h3>
+<p><em>Synthetic (D1 only, <code>ood_synthetic.csv</code>).</em> Column-shuffled grains: AUROC 0.87 but 0% flagged at the 99th-percentile threshold (weak). All features x1.5: AUROC 0.99, 60% flagged. This does not show detection of real unseen varieties.</p>
+<p><em>Real unseen varieties (D2, <code>cross_dataset_full_model.csv</code>).</em> Share of grains per decision, full 10-feature system:</p>
+<table>
+<thead>
+<tr>
+<th>Variety</th>
+<th>Gonen</th>
+<th>Jasmine</th>
+<th>Needs Insp.</th>
+<th>Unknown</th>
+<th>OOD AUROC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Basmati</td>
+<td>0.3%</td>
+<td><strong>98.5%</strong></td>
+<td>0.4%</td>
+<td>0.8%</td>
+<td>0.978</td>
+</tr>
+<tr>
+<td>Arborio</td>
+<td><strong>95.3%</strong></td>
+<td>2.2%</td>
+<td>2.5%</td>
+<td>0%</td>
+<td>0.856</td>
+</tr>
+<tr>
+<td>Ipsala</td>
+<td><strong>100%</strong></td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td>0.979</td>
+</tr>
+<tr>
+<td>Karacadag</td>
+<td><strong>92.1%</strong></td>
+<td>0.6%</td>
+<td>2.3%</td>
+<td>5.1%</td>
+<td>0.980</td>
+</tr>
+<tr>
+<td>Jasmine (D2)</td>
+<td>15.1%</td>
+<td>80.3%</td>
+<td>3.9%</td>
+<td>0.7%</td>
+<td>0.813</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The deployed system does not reliably say "Unknown" for real unseen varieties.</strong> The OOD scores separate them well (AUROC 0.86-0.98), but the 99th-percentile threshold is far too strict, so almost nothing is flagged. Also, D2 Jasmine, a known class measured from images, is recognised as Jasmine only 80.3% of the time, because the two data sources differ (largest difference: Roundness, KS statistic 0.76; <code>d1_vs_d2_jasmine.csv</code>).</p>
+<p><em>Scale-free shape model (Eccentricity, Roundness, AspectRation, Extent; <code>cross_dataset_scale_free.csv</code>).</em> Accuracy on D1 Val-B drops to 0.956, but D2 Jasmine is recognised as Jasmine 99.7% of the time, and the shape-based OOD check flags Basmati 94.7% and Karacadag 90.6%. It does <strong>not</strong> flag Arborio (3.1%) or Ipsala (0%), whose shapes resemble Gonen. So shape alone catches some unseen varieties and misses others. The app shows this check next to the main decision. (<code>cross_dataset_ood.png</code>)</p>
+<p><img alt="Figure 9.4 OOD scores on D2 varieties." src="figures/cross_dataset_ood.png" /></p>
+<p><em>Figure 9.4 OOD scores on D2 varieties.</em></p>
+<h3>RQ5 - Feature importance (SHAP)</h3>
+<p>Mean absolute SHAP: MinorAxisLength 3.99, Roundness 1.49, ConvexArea 1.19, Area 0.81, Eccentricity 0.55, MajorAxisLength 0.32, Perimeter 0.23, Extent 0.21, EquivDiameter 0, AspectRation 0. The two zeros mean XGBoost found them redundant given other features, not that they are unimportant in general. Individual waterfall plots for a correct, a wrong and a borderline sample are in <code>shap_waterfall_*.png</code>; the beeswarm is <code>shap_beeswarm.png</code>.</p>
+<p><img alt="Figure 9.5 SHAP beeswarm (global importance)." src="figures/shap_beeswarm.png" /></p>
+<p><em>Figure 9.5 SHAP beeswarm (global importance).</em></p>
+<h3>RQ6 - Robustness (Val-B)</h3>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Accuracy</th>
+<th>Flip rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clean</td>
+<td>0.9846</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Gaussian noise 1%</td>
+<td>0.9868</td>
+<td>0.0066</td>
+</tr>
+<tr>
+<td>Gaussian noise 2%</td>
+<td>0.9890</td>
+<td>0.0066</td>
+</tr>
+<tr>
+<td>Gaussian noise 5%</td>
+<td>0.9797</td>
+<td>0.0181</td>
+</tr>
+<tr>
+<td>Gaussian noise 10%</td>
+<td>0.9362</td>
+<td>0.066</td>
+</tr>
+<tr>
+<td>Scale x0.9</td>
+<td>0.9302</td>
+<td>0.0709</td>
+</tr>
+<tr>
+<td>Scale x0.95</td>
+<td>0.9736</td>
+<td>0.022</td>
+</tr>
+<tr>
+<td>Scale x1.05</td>
+<td>0.9582</td>
+<td>0.0374</td>
+</tr>
+<tr>
+<td>Scale x1.1</td>
+<td>0.8494</td>
+<td>0.1484</td>
+</tr>
+</tbody>
+</table>
+<p>The model is stable to small random noise (up to 2%). <strong>Camera scale is the real weakness</strong>: a 10% size change cuts accuracy to 0.85, because the model relies on absolute size, not only on shape. The decision rule barely reacts: on the test set the Unknown rate at x1.1 is 0.2%. So the system is not protected against a change of camera distance. (<code>robustness_curves.png</code>; test-set numbers in <code>final_test_results.json</code>)</p>
+<p><img alt="Figure 9.6 Accuracy and flip rate under noise and camera scale." src="figures/robustness_curves.png" /></p>
+<p><em>Figure 9.6 Accuracy and flip rate under noise and camera scale.</em></p>
+<h3>RQ7 - Minimal features (5-fold CV, features added in SHAP order)</h3>
+<p>One feature (MinorAxisLength) gives 98.41% with Logistic Regression and 98.37% with XGBoost, against 98.85% and 98.83% with all ten. Two features (adding Roundness) reach 98.65% (LR) and 98.82% (XGBoost). A cheap two-measurement device would lose under half a percentage point. (<code>feature_subsets.png</code>)</p>
+<p><img alt="Figure 9.7 Accuracy against number of features." src="figures/feature_subsets.png" /></p>
+<p><em>Figure 9.7 Accuracy against number of features.</em></p>
+<h3>Final test set (notebook 12, evaluated once)</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forced accuracy / F1 / ROC-AUC</td>
+<td>98.98% / 0.9907 / 0.9987</td>
+</tr>
+<tr>
+<td>Share of samples answered</td>
+<td>98.4%</td>
+</tr>
+<tr>
+<td>Accuracy on answered samples</td>
+<td>99.27%</td>
+</tr>
+<tr>
+<td>"Needs Inspection"</td>
+<td>24</td>
+</tr>
+<tr>
+<td>"Unknown"</td>
+<td>33 (0.9% in-distribution flag rate, as designed)</td>
+</tr>
+</tbody>
+</table>
+<p>Abstaining on 1.6% of samples raises accuracy from 98.98% to 99.27%: a small but real benefit.</p>
+<h2>10. Explainability and Reliability in Depth</h2>
+<p><strong>Explanation.</strong> TreeSHAP shows which measurements pushed a prediction toward Jasmine or Gonen. Grain width (MinorAxisLength) dominates; roundness and area-type features come next. In the wrong-prediction example (true class Jasmine, P(Jasmine) = 0.185) Eccentricity, ConvexArea and Extent all push toward Gonen, so the grain simply looks like a Gonen grain in several measurements; the error is a hard sample, not a bug. In the borderline example (true class Gonen, P(Jasmine) = 0.522) large positive and negative contributions (Area +0.62 against ConvexArea -0.56) nearly cancel, which is exactly the situation where the system should answer "Needs Inspection" rather than guess. Because Area and ConvexArea are almost the same measurement, such opposite contributions are an artefact of correlated features and should not be over-interpreted.</p>
+<p><strong>Calibration.</strong> The reliability diagram stays close to the diagonal both before and after Platt scaling. We report the improvement honestly as small.</p>
+<p><strong>Conformal.</strong> The guarantee is marginal (on average over random calibration sets), not per grain and not under distribution shift. This is why D2 results matter: coverage is only guaranteed for data like D1.</p>
+<p><strong>OOD.</strong> Isolation Forest is trained on D1 only. Its threshold was set from in-distribution data, so by construction it flags about 1% of normal samples; it was never tuned to catch specific unseen varieties. The D2 experiment shows this choice is too conservative for real varieties. A lower-quantile threshold would flag more unseen grains but also more genuine ones; we did not tune this on D2, to avoid leaking evaluation data into the design.</p>
+<h2>11. Application</h2>
+<p>Streamlit app (<code>streamlit run app/app.py</code>):</p>
+<ul>
+<li><strong>Home</strong> - project summary and the decision rule.</li>
+<li><strong>Predict</strong> - sliders or demo samples (normal Jasmine, normal Gonen, borderline, real D2 Basmati); shows decision, calibrated probability, conformal set, OOD score, SHAP waterfall, and the scale-free shape check.</li>
+<li><strong>Batch CSV</strong> - upload a CSV, column check, decision per row, summary counts, download.</li>
+<li><strong>Results</strong> - model comparison, reliability, coverage curve, OOD and D2 tables.</li>
+<li><strong>Robustness Lab</strong> - choose noise or scale and see accuracy and flip rate live.</li>
+<li><strong>Photo Analyzer</strong> - grain photo to per-grain decisions (experimental).</li>
+</ul>
+<p>The app has a dark theme with custom SVG icons and interactive Plotly charts. Twenty automated tests pass (<code>python -m pytest tests -q</code>), covering page loading, demo grains, invalid input and the touching-grain guard; the pages were also exercised in Chrome (uploads, sliders, tabs, a 390 px mobile layout).</p>
+<p><img alt="Home page: headline results and the decision pipeline" src="screenshots/01_home.jpg" /></p>
+<p><em>Figure 11.1 Home page.</em></p>
+<p><img alt="Predict page: decision card, calibrated probability gauge and chips" src="screenshots/02_predict_jasmine.jpg" /></p>
+<p><em>Figure 11.2 Predict page for a normal Jasmine grain.</em></p>
+<p><img alt="Predict page for a real Basmati grain: still labelled Jasmine, but the shape check warns" src="screenshots/03_predict_basmati_warning.jpg" /></p>
+<p><em>Figure 11.3 A real unseen variety (Basmati). The main model answers Jasmine, and only the scale-free shape check raises a warning. This is the RQ4 limitation shown live.</em></p>
+<p><img alt="Results page, RQ4 tab" src="screenshots/04_results_rq4.jpg" /></p>
+<p><em>Figure 11.4 Results page, unseen varieties.</em></p>
+<p><img alt="Robustness Lab at camera scale 1.10: accuracy 0.849" src="screenshots/05_robustness_lab.jpg" /></p>
+<p><em>Figure 11.5 Robustness Lab at scale 1.10: accuracy 0.849, flip rate 0.148.</em></p>
+<p><img alt="Photo Analyzer with 12 grains outlined and classified" src="screenshots/06_photo_analyzer.jpg" /></p>
+<p><em>Figure 11.6 Photo Analyzer on a 12-grain photo built from real D2 Jasmine images.</em></p>
+<p><img alt="Batch CSV results for 200 validation grains" src="screenshots/07_batch_csv.jpg" /></p>
+<p><em>Figure 11.7 Batch CSV: 200 validation grains (98 Jasmine, 101 Gonen, 1 Unknown).</em> <strong>Photo Analyzer</strong> (experimental): upload a photo of separated grains; each grain is segmented with OpenCV, measured in pixels and given a decision, with per-decision percentages and a CSV download. Tested in the browser with a tiled photo of 12 real D2 Basmati grains: all 12 were labelled Jasmine by the main model, and the shape check flagged all 12, which reproduces the RQ4 finding. Blobs that look like two or more touching grains (low solidity, or area above 1.6 times the 25th-percentile area) are skipped and reported, because a merged blob would otherwise be classified as one oversized grain. On synthetic touching-grain photos built from real D2 images this guard caught the one merged blob in a partly touching photo and 2 of the 3 merged blobs in a fully merged photo, with no false alarms on 12-grain clean photos (the third merged blob was still labelled Unknown by the main system); it is a heuristic, not a segmentation fix. Measurements are in pixels, so results depend on camera distance.</p>
+<h2>12. Limitations and Future Work</h2>
+<ol>
+<li><strong>Easy dataset, two classes.</strong> High accuracy is expected and is not evidence of a better method (RQ1).</li>
+<li><strong>Unknown measurement process.</strong> We do not know how D1 features were measured, and OpenCV measurements on D2 differ from them (KS up to 0.76), so cross-dataset results mix variety effects with measurement effects.</li>
+<li><strong>Unseen-variety detection is incomplete.</strong> The deployed system answers confidently on Basmati (as Jasmine) and Ipsala (as Gonen). The scale-free check helps for Basmati and Karacadag only.</li>
+<li><strong>Camera-scale sensitivity</strong> (accuracy 0.85 at x1.1) and a decision rule that does not react to it.</li>
+<li><strong>No adulteration, freshness or quality labels.</strong> "Unknown" means "unlike the training data", not "adulterated".</li>
+<li><strong>Class names inferred</strong> from class counts.</li>
+<li><strong>No Bangladeshi varieties.</strong> Collecting local data is the most useful next step.</li>
+</ol>
+<p><strong>Future work:</strong> train on measurements taken consistently with the deployment device; add scale normalisation using a reference object in the photo; tune the OOD threshold with a few labelled examples of other varieties; combine the scale-free and full OOD detectors; add more classes; make the Photo Analyzer robust to touching grains and lighting, and calibrate pixel scale with a reference object.</p>
+<h2>13. Conclusion</h2>
+<p>We built a tabular rice-variety system that explains, calibrates, abstains, flags unusual inputs and is stress-tested. On the held-out test set it reaches 98.98% accuracy, and 99.27% on the 98.4% of samples it answers. The main lessons: (1) accuracy on this dataset does not separate models; (2) calibration and conformal prediction work as designed, with modest gains because the base model is already well calibrated; (3) the system is robust to small noise but not to a camera-scale shift; and (4) testing on real unseen varieties showed that a 99th-percentile Isolation Forest does not make the system say "Unknown" for Basmati or Ipsala. Finding and reporting this limit is the most useful result of the project, and it points directly to the next steps.</p>
+<hr />
+<h2>References (verify every entry before submission)</h2>
+<ol>
+<li>Cinar, I. and Koklu, M. (2019). Classification of rice varieties using artificial intelligence methods. <em>International Journal of Intelligent Systems and Applications in Engineering</em>, 7(3).</li>
+<li>Koklu, M., Cinar, I. and Taspinar, Y. S. (2021). Classification of rice varieties with deep learning methods. <em>Computers and Electronics in Agriculture</em>, 187.</li>
+<li>Lundberg, S. and Lee, S.-I. (2017). A unified approach to interpreting model predictions. <em>NeurIPS</em>.</li>
+<li>Lundberg, S. et al. (2020). From local explanations to global understanding with explainable AI for trees. <em>Nature Machine Intelligence</em>, 2.</li>
+<li>Platt, J. (1999). Probabilistic outputs for support vector machines. <em>Advances in Large Margin Classifiers</em>.</li>
+<li>Zadrozny, B. and Elkan, C. (2002). Transforming classifier scores into accurate multiclass probability estimates. <em>KDD</em>.</li>
+<li>Niculescu-Mizil, A. and Caruana, R. (2005). Predicting good probabilities with supervised learning. <em>ICML</em>.</li>
+<li>Guo, C., Pleiss, G., Sun, Y. and Weinberger, K. (2017). On calibration of modern neural networks. <em>ICML</em>.</li>
+<li>Vovk, V., Gammerman, A. and Shafer, G. (2005). <em>Algorithmic Learning in a Random World</em>. Springer.</li>
+<li>Angelopoulos, A. and Bates, S. (2021). A gentle introduction to conformal prediction and distribution-free uncertainty quantification. arXiv:2107.07511.</li>
+<li>Liu, F. T., Ting, K. M. and Zhou, Z.-H. (2008). Isolation Forest. <em>ICDM</em>.</li>
+<li>Hendrycks, D. and Gimpel, K. (2017). A baseline for detecting misclassified and out-of-distribution examples in neural networks. <em>ICLR</em>.</li>
+<li>Ovadia, Y. et al. (2019). Can you trust your model's uncertainty? Evaluating predictive uncertainty under dataset shift. <em>NeurIPS</em>.</li>
+<li>Chen, T. and Guestrin, C. (2016). XGBoost: a scalable tree boosting system. <em>KDD</em>.</li>
+</ol>
+<p>Datasets: Kaggle <code>mssmartypants/rice-type-classification</code>; Kaggle <code>muratkokludataset/rice-image-dataset</code>.</p>
+<h2>Appendix</h2>
+<ul>
+<li>Code: <code>src/</code>, <code>notebooks/00-12</code>, <code>app/</code>, <code>tests/</code>. Repository link: [add after GitHub push].</li>
+<li>Result files: <code>reports/results/*.csv|json</code>; figures: <code>reports/figures/*.png</code>.</li>
+<li>Reproduce: <code>pip install -r requirements.txt</code>, then run notebooks 00-12 in order.</li>
+</ul></body></html>

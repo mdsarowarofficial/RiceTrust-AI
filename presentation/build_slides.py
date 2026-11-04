@@ -3,11 +3,16 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "reports" / "figures"
-GREEN = RGBColor(0x2E, 0x7D, 0x32)
-GREY = RGBColor(0x33, 0x33, 0x33)
+BG = RGBColor(0x0A, 0x10, 0x0D)
+PANEL = RGBColor(0x11, 0x1A, 0x15)
+GREEN = RGBColor(0x34, 0xD3, 0x99)
+WHITE = RGBColor(0xF4, 0xFA, 0xF6)
+TEXT = RGBColor(0xCF, 0xE0, 0xD4)
+MUTED = RGBColor(0x6D, 0x82, 0x74)
 
 
 def new():
@@ -17,31 +22,65 @@ def new():
     return p
 
 
+def _text(slide, x, y, w, h, text, size, color, bold=False, font="Segoe UI"):
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    r = tf.paragraphs[0].add_run()
+    r.text = text
+    r.font.size, r.font.bold, r.font.name = Pt(size), bold, font
+    r.font.color.rgb = color
+    return tb
+
+
 def slide(p, title, bullets=None, fig=None, notes=""):
     s = p.slides.add_slide(p.slide_layouts[6])
-    tb = s.shapes.add_textbox(Inches(0.6), Inches(0.35), Inches(12), Inches(1))
-    r = tb.text_frame.paragraphs[0].add_run()
-    r.text = title
-    r.font.size = Pt(34)
-    r.font.bold = True
-    r.font.color.rgb = GREEN
-    left_w = 12 if fig is None else 5.8
+    n = len(p.slides)
+    s.background.fill.solid()
+    s.background.fill.fore_color.rgb = BG
+    cover = n == 1
+    if cover:
+        bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(2.0), Inches(0.12), Inches(1.6))
+        bar.fill.solid(); bar.fill.fore_color.rgb = GREEN; bar.line.fill.background()
+        _text(s, 1.1, 1.85, 11, 1.2, title, 60, WHITE, True)
+        _text(s, 1.1, 3.0, 11, 0.8, "Trustworthy rice variety verification", 26, GREEN)
+        if bullets:
+            bx = s.shapes.add_textbox(Inches(1.1), Inches(4.3), Inches(11), Inches(2.4))
+            tf = bx.text_frame; tf.word_wrap = True
+            for i, b in enumerate(bullets):
+                para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+                para.space_after = Pt(8)
+                r = para.add_run(); r.text = b; r.font.size = Pt(20); r.font.color.rgb = TEXT; r.font.name = "Segoe UI"
+        s.notes_slide.notes_text_frame.text = notes
+        return s
+    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(0.5), Inches(0.09), Inches(0.62))
+    bar.fill.solid(); bar.fill.fore_color.rgb = GREEN; bar.line.fill.background()
+    _text(s, 0.85, 0.38, 11.8, 0.9, title, 32, WHITE, True)
+    _text(s, 0.6, 7.0, 6, 0.3, "RiceTrust AI", 11, MUTED)
+    _text(s, 11.8, 7.0, 1, 0.3, str(n), 11, MUTED)
+    left_w = 12 if fig is None else 5.5
     if bullets:
-        bx = s.shapes.add_textbox(Inches(0.6), Inches(1.5), Inches(left_w), Inches(5.4))
+        bx = s.shapes.add_textbox(Inches(0.75), Inches(1.7), Inches(left_w), Inches(5.1))
         tf = bx.text_frame
         tf.word_wrap = True
         for i, b in enumerate(bullets):
             para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            para.text = "- " + b
-            para.font.size = Pt(22 if fig is None else 20)
-            para.font.color.rgb = GREY
-            para.space_after = Pt(10)
+            para.space_after = Pt(14)
+            m = para.add_run(); m.text = "▸  "; m.font.size = Pt(18); m.font.color.rgb = GREEN
+            r = para.add_run(); r.text = b; r.font.size = Pt(22 if fig is None else 19); r.font.color.rgb = TEXT; r.font.name = "Segoe UI"
     if fig:
-        pic = s.shapes.add_picture(str(FIG / fig), Inches(6.6), Inches(1.5), width=Inches(6.4))
-        if pic.height > Inches(5.6):  # keep inside the slide
-            ratio = Inches(5.6) / pic.height
-            pic.height = Inches(5.6)
-            pic.width = int(pic.width * ratio)
+        shot = "screenshots" in fig
+        x0, y0, bw, bh = 6.4, 1.6, 6.5, 5.2
+        panel = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x0), Inches(y0), Inches(bw), Inches(bh))
+        panel.adjustments[0] = 0.04
+        panel.fill.solid(); panel.fill.fore_color.rgb = PANEL if shot else RGBColor(255, 255, 255)
+        panel.line.color.rgb = GREEN if shot else RGBColor(0xCF, 0xE8, 0xD8)
+        pic = s.shapes.add_picture(str(FIG / fig), Inches(x0 + 0.15), Inches(y0 + 0.15))
+        maxw, maxh = Inches(bw - 0.3), Inches(bh - 0.3)
+        ratio = min(maxw / pic.width, maxh / pic.height)
+        pic.width, pic.height = int(pic.width * ratio), int(pic.height * ratio)
+        pic.left = int(Inches(x0) + (Inches(bw) - pic.width) / 2)
+        pic.top = int(Inches(y0) + (Inches(bh) - pic.height) / 2)
     s.notes_slide.notes_text_frame.text = notes
     return s
 
@@ -121,7 +160,7 @@ slide(p, "Final test result (evaluated once)", ["Forced accuracy 98.98%, F1 0.99
 slide(p, "Live demo", ["streamlit run app/app.py",
                        "1 Normal Jasmine, 2 Normal Gonen, 3 Borderline, 4 Real Basmati (shape check warns)",
                        "5 Robustness Lab slider, 6 Photo Analyzer with demo photo (data/demo_photos)",
-                       "Backup: screen recording"],
+                       "Backup: screen recording"], fig="../screenshots/03_predict_basmati_warning.jpg",
       notes="2-3 min. If the model says Jasmine for Basmati, say: this is the limitation, see RQ4.")
 slide(p, "Limitations", ["Easy dataset, 2 classes; D1 measurement process unknown",
                          "D1 and D2 measured differently (KS up to 0.76)", "Camera-scale sensitivity",

@@ -10,7 +10,7 @@ is stress-tested against measurement error.
 ```bash
 pip install -r requirements.txt
 ```
-Run notebooks in order `notebooks/00` → `12` (Colab or local). All paths/seed live in `src/config.py`.
+Notebook 00 also needs `pip install kagglehub` (and a Kaggle login). Run notebooks in order `notebooks/00` → `12` (Colab or local). All paths/seed live in `src/config.py`.
 
 ## Data
 - D1: Kaggle `mssmartypants/rice-type-classification` (downloaded by notebook 00 into `data/raw/`)
@@ -34,4 +34,5 @@ Notebooks 01-12 are executed with saved outputs. Test set was used only in noteb
 - [x] D2 unseen-variety experiments, scale-free model
 - [x] Final report draft: `reports/FINAL_REPORT.md`; viva practice: `reports/VIVA_QA.md`
 - [x] Slides: `presentation/RiceTrust_Proposal.pptx`, `presentation/RiceTrust_Final.pptx` (rebuild with `python presentation/build_slides.py`)
-- [ ] Fill team names, screenshots, GitHub link, demo backup video (see PROJECT_STATUS.md)
+- [x] PDFs: `reports/FINAL_REPORT.pdf` (rebuild: `python reports/build_report_pdf.py`), slides PDF, `reports/FINAL_CHECKLIST.md`
+- [ ] Team names, verify references, GitHub link, demo backup video (see `reports/FINAL_CHECKLIST.md`)
