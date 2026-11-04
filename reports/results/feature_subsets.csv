@@ -1,0 +1,11 @@
+n_features,features,LR_acc,LR_std,XGBoost_acc,XGBoost_std
+1,MinorAxisLength,0.9841,0.0021,0.9837,0.0012
+2,"MinorAxisLength, Roundness",0.9865,0.0014,0.9882,0.0015
+3,"MinorAxisLength, Roundness, ConvexArea",0.9873,0.0015,0.9882,0.0009
+4,"MinorAxisLength, Roundness, ConvexArea, Area",0.9871,0.0014,0.9876,0.0014
+5,"MinorAxisLength, Roundness, ConvexArea, Area, Eccentricity",0.9878,0.0018,0.9878,0.0013
+6,"MinorAxisLength, Roundness, ConvexArea, Area, Eccentricity, MajorAxisLength",0.9887,0.0015,0.988,0.0013
+7,"MinorAxisLength, Roundness, ConvexArea, Area, Eccentricity, MajorAxisLength, Perimeter",0.9887,0.0016,0.9879,0.0011
+8,"MinorAxisLength, Roundness, ConvexArea, Area, Eccentricity, MajorAxisLength, Perimeter, Extent",0.9886,0.0018,0.9883,0.0011
+9,"MinorAxisLength, Roundness, ConvexArea, Area, Eccentricity, MajorAxisLength, Perimeter, Extent, EquivDiameter",0.9886,0.0017,0.9883,0.0011
+10,"MinorAxisLength, Roundness, ConvexArea, Area, Eccentricity, MajorAxisLength, Perimeter, Extent, EquivDiameter, AspectRation",0.9885,0.0015,0.9883,0.0011

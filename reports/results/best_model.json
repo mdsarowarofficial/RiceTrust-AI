@@ -1,0 +1,16 @@
+{
+  "best": "XGBoost",
+  "tuned_params": {
+    "RandomForest": {
+      "m__n_estimators": "400",
+      "m__min_samples_leaf": "1",
+      "m__max_depth": "12"
+    },
+    "XGBoost": {
+      "m__subsample": "0.8",
+      "m__n_estimators": "150",
+      "m__max_depth": "4",
+      "m__learning_rate": "0.1"
+    }
+  }
+}

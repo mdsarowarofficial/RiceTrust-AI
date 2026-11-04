@@ -1,0 +1,76 @@
+{
+  "n_test": 3637,
+  "model_raw": {
+    "accuracy": 0.9898267803134452,
+    "f1": 0.9907476869217304,
+    "roc_auc": 0.9986901083332317
+  },
+  "calibration": {
+    "brier_raw": 0.008551701834062977,
+    "ece_raw": 0.004704925389886149,
+    "brier_cal": 0.008510764957691912,
+    "ece_cal": 0.0032946973514648764
+  },
+  "conformal": {
+    "alpha": 0.01,
+    "coverage": 0.9928512510310695,
+    "frac_both_classes": 0.0071487489689304375,
+    "frac_empty": 0.0
+  },
+  "decision_rule": {
+    "counts": {
+      "Jasmine": 1962,
+      "Gonen": 1618,
+      "Unknown": 33,
+      "Needs Inspection": 24
+    },
+    "answered_fraction": 0.9843277426450371,
+    "accuracy_on_answered": 0.9927374301675977,
+    "accuracy_if_forced_all": 0.9898267803134452,
+    "ood_flag_rate_in_distribution": 0.009073412152873246
+  },
+  "robustness": [
+    {
+      "condition": "clean",
+      "accuracy": 0.9898,
+      "flip_rate": 0.0,
+      "unknown_rate": 0.0091
+    },
+    {
+      "condition": "gauss 1%",
+      "accuracy": 0.9901,
+      "flip_rate": 0.0025,
+      "unknown_rate": 0.0088
+    },
+    {
+      "condition": "gauss 2%",
+      "accuracy": 0.9882,
+      "flip_rate": 0.0049,
+      "unknown_rate": 0.008
+    },
+    {
+      "condition": "gauss 5%",
+      "accuracy": 0.9766,
+      "flip_rate": 0.0187,
+      "unknown_rate": 0.008
+    },
+    {
+      "condition": "gauss 10%",
+      "accuracy": 0.9337,
+      "flip_rate": 0.0638,
+      "unknown_rate": 0.0088
+    },
+    {
+      "condition": "scale 0.9",
+      "accuracy": 0.9445,
+      "flip_rate": 0.0542,
+      "unknown_rate": 0.0247
+    },
+    {
+      "condition": "scale 1.1",
+      "accuracy": 0.8477,
+      "flip_rate": 0.1515,
+      "unknown_rate": 0.0019
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+test,level,accuracy,flip_rate
+gaussian,0.0,0.9846,0.0
+gaussian,1.0,0.9868,0.0066
+gaussian,2.0,0.989,0.0066
+gaussian,5.0,0.9797,0.0181
+gaussian,10.0,0.9362,0.066
+camera_scale,0.9,0.9302,0.0709
+camera_scale,0.95,0.9736,0.022
+camera_scale,1.0,0.9846,0.0
+camera_scale,1.05,0.9582,0.0374
+camera_scale,1.1,0.8494,0.1484

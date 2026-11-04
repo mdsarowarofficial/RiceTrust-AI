@@ -1,0 +1,30 @@
+{
+  "shape": [
+    18185,
+    12
+  ],
+  "columns": [
+    "id",
+    "Area",
+    "MajorAxisLength",
+    "MinorAxisLength",
+    "Eccentricity",
+    "ConvexArea",
+    "EquivDiameter",
+    "Extent",
+    "Perimeter",
+    "Roundness",
+    "AspectRation",
+    "Class"
+  ],
+  "missing_total": 0,
+  "duplicates_excl_id": 0,
+  "class_counts": {
+    "1": 9985,
+    "0": 8200
+  },
+  "has_id": true,
+  "nonpositive_area": 0,
+  "eccentricity_out_of_range": 0,
+  "n_features": 10
+}

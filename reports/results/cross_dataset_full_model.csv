@@ -1,0 +1,6 @@
+Variety,Gonen,Jasmine,Needs Inspection,Unknown,OOD_AUROC_vs_ValB,OOD_flag_rate
+Arborio,0.953,0.022,0.025,0.0,0.856,0.0
+Basmati,0.003,0.985,0.004,0.008,0.978,0.008
+Ipsala,1.0,0.0,0.0,0.0,0.979,0.0
+Jasmine,0.151,0.803,0.039,0.007,0.813,0.007
+Karacadag,0.921,0.006,0.023,0.051,0.98,0.051

@@ -1,0 +1,6 @@
+Variety,pred_Jasmine_rate,OOD_AUROC_vs_ValB,OOD_flag_rate
+Arborio,0.005,0.923,0.031
+Basmati,1.0,0.993,0.947
+Ipsala,0.071,0.853,0.0
+Jasmine,0.997,0.919,0.029
+Karacadag,0.315,0.994,0.906
