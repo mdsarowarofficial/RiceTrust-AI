@@ -22,6 +22,10 @@ if not up:
 try:
     df = pd.read_csv(up)
     out = tp.predict(df)
+except UnicodeDecodeError:
+    st.error("This does not look like a text CSV file (it could not be decoded as UTF-8)."); st.stop()
+except pd.errors.EmptyDataError:
+    st.error("The file is empty."); st.stop()
 except Exception as e:
     st.error(f"Could not process this file: {e}"); st.stop()
 res = pd.concat([df.reset_index(drop=True), out.reset_index(drop=True)], axis=1)

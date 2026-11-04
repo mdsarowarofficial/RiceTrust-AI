@@ -22,6 +22,8 @@ class TrustPipeline:
 
     @staticmethod
     def validate(X: pd.DataFrame) -> pd.DataFrame:
+        if len(X) == 0:
+            raise InputError("The file has no data rows. Add at least one grain.")
         missing = [c for c in C.FEATURE_COLS if c not in X.columns]
         if missing:
             raise InputError(f"Missing columns: {missing}")

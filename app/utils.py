@@ -36,7 +36,7 @@ def demo_samples():
     jas = np.where((cls == 1) & ok & (out.decision.values == "Jasmine"))[0][0]
     gon = np.where((cls == 0) & ok & (out.decision.values == "Gonen"))[0][0]
     border = int(np.argmin(out.confidence.values))
-    odd = vb[C.FEATURE_COLS].iloc[[jas]] * 1.5  # synthetic out-of-range grain (NOT a real other variety)
+    odd = vb[C.FEATURE_COLS].iloc[[jas]] * 2.0  # synthetic out-of-range grain (NOT a real other variety)
     d2 = pd.read_csv(C.DATA_EXTERNAL / "d2_features.csv")
     bas = d2[d2.Variety == "Basmati"][C.FEATURE_COLS].reset_index(drop=True)
     sf = get_scale_free()
@@ -47,7 +47,7 @@ def demo_samples():
         "Normal Jasmine": vb[C.FEATURE_COLS].iloc[[jas]],
         "Normal Gonen": vb[C.FEATURE_COLS].iloc[[gon]],
         "Borderline (least confident in Val-B)": vb[C.FEATURE_COLS].iloc[[border]],
-        "Out-of-range grain (synthetic, x1.5)": odd,
+        "Out-of-range grain (synthetic, x2)": odd,
     }
 
 
