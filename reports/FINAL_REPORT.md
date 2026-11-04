@@ -214,6 +214,16 @@ One feature (MinorAxisLength) gives 98.41% with Logistic Regression and 98.37% w
 
 Abstaining on 1.6% of samples raises accuracy from 98.98% to 99.27%: a small but real benefit.
 
+### Photo-in variety detector (notebook 13)
+
+To answer "give a rice photo, get the variety and information" in a notebook, `notebooks/13_rice_detector_demo.ipynb` trains a 5-variety detector (Arborio, Basmati, Ipsala, Jasmine, Karacadag) on the D2 grain measurements, using the same split rules (60/20/20, seed 42; thresholds from validation; test used once). Four model families were compared with 5-fold CV on the training split: KNN 0.972, Random Forest 0.972, XGBoost 0.970 and Logistic Regression 0.965 accuracy, all within about one standard deviation, so Random Forest was chosen for its probabilities and simplicity, not because it is clearly best (`variety5_cv.csv`).
+
+On the held-out test split (1,500 grains) the detector reaches 97.87% forced accuracy. With the trust layer ("Not sure" below a confidence threshold of 0.80 chosen on validation, plus "Unknown" from an Isolation Forest) it answers 95.0% of grains at 99.30% accuracy (`variety5_results.json`, `variety5_confusion.png`). A shape-only mode that ignores absolute size (for photos from other cameras) reaches 86.73% forced accuracy, and answers 71.1% of grains at 95.0% accuracy.
+
+`analyze_photo()` segments the grains in a photo with OpenCV, skips blobs that look like touching grains, classifies each grain, and prints the variety, the share of grains that agree, the confidence, measured grain statistics, and short background text. On five photos built from held-out test images (6 grains each) the verdict was correct for all five varieties (`variety5_photo_demo.csv`). The background text is general knowledge written for this report, not dataset content, and should be checked before citing.
+
+**Unseen variety, again.** Leaving one variety out and training on the other four, the share of the unseen variety that the system refused to name was 0% for Arborio, 24% for Karacadag, 72% for Jasmine, 82% for Basmati and 99% for Ipsala (`variety5_leave_one_out.csv`). Arborio was always confidently named as a known variety. So this detector, like the Jasmine-vs-Gonen system, cannot be trusted to flag every unseen variety.
+
 ## 10. Explainability and Reliability in Depth
 
 **Explanation.** TreeSHAP shows which measurements pushed a prediction toward Jasmine or Gonen. Grain width (MinorAxisLength) dominates; roundness and area-type features come next. In the wrong-prediction example (true class Jasmine, P(Jasmine) = 0.185) Eccentricity, ConvexArea and Extent all push toward Gonen, so the grain simply looks like a Gonen grain in several measurements; the error is a hard sample, not a bug. In the borderline example (true class Gonen, P(Jasmine) = 0.522) large positive and negative contributions (Area +0.62 against ConvexArea -0.56) nearly cancel, which is exactly the situation where the system should answer "Needs Inspection" rather than guess. Because Area and ConvexArea are almost the same measurement, such opposite contributions are an artefact of correlated features and should not be over-interpreted.
@@ -267,7 +277,7 @@ The app has a dark theme with custom SVG icons and interactive Plotly charts. Tw
 
 ## 12. Limitations and Future Work
 
-1. **Easy dataset, two classes.** High accuracy is expected and is not evidence of a better method (RQ1).
+1. **Easy dataset, two classes (for the main system); the photo detector covers 5 varieties from a single lab-style image source.** High accuracy is expected and is not evidence of a better method (RQ1).
 2. **Unknown measurement process.** We do not know how D1 features were measured, and OpenCV measurements on D2 differ from them (KS up to 0.76), so cross-dataset results mix variety effects with measurement effects.
 3. **Unseen-variety detection is incomplete.** The deployed system answers confidently on Basmati (as Jasmine) and Ipsala (as Gonen). The scale-free check helps for Basmati and Karacadag only.
 4. **Camera-scale sensitivity** (accuracy 0.85 at x1.1) and a decision rule that does not react to it.

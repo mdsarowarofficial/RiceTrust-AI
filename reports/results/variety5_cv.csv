@@ -1,0 +1,5 @@
+model,accuracy_mean,accuracy_std
+KNN,0.972,0.0044
+RandomForest,0.9716,0.0053
+XGBoost,0.9696,0.0068
+LogisticRegression,0.9651,0.0041

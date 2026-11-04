@@ -1,0 +1,6 @@
+true variety,system verdict,grains,flagged share,mean confidence,correct
+Arborio,Arborio,6,0.0,0.985,True
+Basmati,Basmati,6,0.0,0.998,True
+Ipsala,Ipsala,6,0.0,1.0,True
+Jasmine,Jasmine,6,0.0,0.999,True
+Karacadag,Karacadag,6,0.17,0.923,True

@@ -1,0 +1,16 @@
+{
+  "full": {
+    "forced_accuracy": 0.9787,
+    "answered_fraction": 0.95,
+    "accuracy_on_answered": 0.993,
+    "conf_threshold": 0.8,
+    "n_test": 1500
+  },
+  "shape_only": {
+    "forced_accuracy": 0.8673,
+    "answered_fraction": 0.7107,
+    "accuracy_on_answered": 0.9503,
+    "conf_threshold": 0.84,
+    "n_test": 1500
+  }
+}

@@ -60,3 +60,16 @@ Scale normalisation with a reference object, tuned OOD threshold with a few exam
 
 **20. How do I run it?**
 `pip install -r requirements.txt`, `python -m pytest tests -q`, `streamlit run app/app.py`.
+
+**21. Sir asked for "give rice, the AI detects it and gives information", in a notebook. Where is that?**
+`notebooks/13_rice_detector_demo.ipynb`. It trains a 5-variety model (Random Forest, 97.87% forced accuracy on the held-out test split), then `analyze_photo()` takes a grain photo, finds the grains, names the variety with a confidence, says Not sure/Unknown when appropriate, and prints measured and background information.
+
+**22. Does the photo detector work on any phone photo?**
+No. It was trained on lab-style D2 images and measures in pixels. A shape-only mode helps for other cameras but is less accurate (86.73% forced). We have not validated it on real phone photos.
+
+**23. Can it detect a variety it has never seen?**
+Not reliably. Leaving one variety out, it refused to name Arborio 0% of the time, Karacadag 24%, Jasmine 72%, Basmati 82%, Ipsala 99%.
+
+**24. Where does the variety information come from?**
+Two parts: measured grain statistics from our training data, and short background text from general knowledge that we wrote and that must be checked against a reference before it is cited.
+

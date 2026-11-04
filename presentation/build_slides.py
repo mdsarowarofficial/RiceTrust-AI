@@ -160,6 +160,7 @@ slide(p, "Final test result (evaluated once)", ["Forced accuracy 98.98%, F1 0.99
 slide(p, "Live demo", ["streamlit run app/app.py",
                        "1 Normal Jasmine, 2 Normal Gonen, 3 Borderline, 4 Real Basmati (shape check warns)",
                        "5 Robustness Lab slider, 6 Photo Analyzer with demo photo (data/demo_photos)",
+                       "Notebook 13: rice photo in, variety + information out",
                        "Backup: screen recording"], fig="../screenshots/03_predict_basmati_warning.jpg",
       notes="2-3 min. If the model says Jasmine for Basmati, say: this is the limitation, see RQ4.")
 slide(p, "Limitations", ["Easy dataset, 2 classes; D1 measurement process unknown",

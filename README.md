@@ -10,7 +10,7 @@ is stress-tested against measurement error.
 ```bash
 pip install -r requirements.txt
 ```
-Notebook 00 also needs `pip install kagglehub` (and a Kaggle login). Run notebooks in order `notebooks/00` → `12` (Colab or local). All paths/seed live in `src/config.py`.
+Notebook 00 also needs `pip install kagglehub` (and a Kaggle login). Run notebooks in order `notebooks/00` → `13` (13 = photo-in variety detector: train + `analyze_photo()` + variety information) (Colab or local). All paths/seed live in `src/config.py`.
 
 ## Data
 - D1: Kaggle `mssmartypants/rice-type-classification` (downloaded by notebook 00 into `data/raw/`)
@@ -29,7 +29,7 @@ streamlit run app/app.py
 Notebooks 01-12 are executed with saved outputs. Test set was used only in notebook 12.
 
 ## Status
-- [x] Notebooks 00-12 (executed), `src/`, tests (5 pass)
+- [x] Notebooks 00-13 (executed; 13 = photo-in variety detector), `src/`, tests
 - [x] Streamlit app (dark theme, custom SVG icons, Plotly charts): Home, Predict, Batch CSV, Results, Robustness Lab, Photo Analyzer (experimental)
 - [x] D2 unseen-variety experiments, scale-free model
 - [x] Final report draft: `reports/FINAL_REPORT.md`; viva practice: `reports/VIVA_QA.md`
