@@ -1,28 +1,57 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import numpy as np
+import plotly.graph_objects as go
 import streamlit as st
+import ui
 from utils import C, get_pipeline, get_val_b
 from src import robustness as RB
 
-st.set_page_config(page_title="Robustness Lab", layout="wide")
-st.title("Robustness Lab")
-st.caption("Perturbs validation data (not the test set). Camera scale: lengths ×s, areas ×s², ratios unchanged.")
+ui.setup("Robustness Lab", "🧪", "Shake the measurements and watch the model react (validation data, never the test set)")
 tp = get_pipeline()
-vb = get_val_b(); X, y = vb[C.FEATURE_COLS], vb[C.TARGET_COL].values
+vb = get_val_b()
+X, y = vb[C.FEATURE_COLS], vb[C.TARGET_COL].values
+
+
+@st.cache_data
+def scale_curve():
+    s = np.round(np.arange(0.85, 1.151, 0.025), 3)
+    return s, [float((tp.model.predict(RB.camera_scale(X, v)) == y).mean()) for v in s]
+
 
 c1, c2 = st.columns(2)
-noise = c1.slider("Gaussian noise (%)", 0.0, 15.0, 0.0, 0.5)
-scale = c2.slider("Camera scale factor", 0.85, 1.15, 1.00, 0.01)
+noise = c1.slider("🎲 Gaussian measurement noise (%)", 0.0, 15.0, 0.0, 0.5)
+scale = c2.slider("📷 Camera scale factor (1.00 = same distance)", 0.85, 1.15, 1.00, 0.01)
 Xp = RB.camera_scale(X, scale)
 if noise > 0:
     Xp = RB.gaussian_noise(Xp, noise)
-
 pred, pred0 = tp.model.predict(Xp), tp.model.predict(X)
 out = tp.predict(Xp)
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Accuracy (forced)", f"{(pred == y).mean():.3f}")
-m2.metric("Flip rate", f"{(pred != pred0).mean():.3f}")
-m3.metric("Flagged Unknown", f"{(out.decision == 'Unknown').mean():.3f}")
-m4.metric("Needs Inspection", f"{(out.decision == 'Needs Inspection').mean():.3f}")
-st.bar_chart(out.decision.value_counts())
+acc = float((pred == y).mean())
+m = st.columns(4)
+m[0].metric("Accuracy (forced)", f"{acc:.3f}")
+m[1].metric("Flip rate", f"{(pred != pred0).mean():.3f}")
+m[2].metric("Flagged Unknown", f"{(out.decision == 'Unknown').mean():.3f}")
+m[3].metric("Needs Inspection", f"{(out.decision == 'Needs Inspection').mean():.3f}")
+
+a, b = st.columns(2)
+with a:
+    s, accs = scale_curve()
+    fig = go.Figure()
+    fig.add_scatter(x=s, y=accs, mode="lines+markers", name="accuracy vs scale", line=dict(color=ui.GREEN, width=3))
+    fig.add_scatter(x=[scale], y=[acc], mode="markers", name="you are here (incl. noise)",
+                    marker=dict(size=16, color="#c62828", symbol="diamond"))
+    fig.update_layout(title="Accuracy as the camera moves", xaxis_title="scale", yaxis=dict(range=[0.7, 1.0]))
+    st.plotly_chart(ui.style_fig(fig, 340), width="stretch")
+with b:
+    counts = out.decision.value_counts()
+    fig = go.Figure(go.Bar(x=list(counts.index), y=list(counts.values), marker_color=[ui.PALETTE[k] for k in counts.index]))
+    fig.update_layout(title="What the system answers now (validation grains)")
+    st.plotly_chart(ui.style_fig(fig, 340), width="stretch")
+if scale != 1.0 and (out.decision == "Unknown").mean() < 0.05 and acc < 0.95:
+    ui.notice("Accuracy dropped but the system hardly says Unknown: <b>it is not protected against a camera-distance shift</b>. "
+              "This is a known limitation (see Results, RQ6).", "red")
+else:
+    ui.notice("Camera scale: lengths × s, areas × s², ratios unchanged. Try 1.10 to see the weakness.", "blue")
+ui.footer()

@@ -5,14 +5,14 @@ import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
+import plotly.graph_objects as go
+import ui
 from utils import C, get_pipeline, scale_free_flag, COLORS
 from src.image_features import features_all_grains
 
-st.set_page_config(page_title="Photo Analyzer", layout="wide")
-st.title("Photo Analyzer (experimental)")
-st.info("Upload a photo of rice grains on a plain, contrasting background (grains not touching). Measurements are in "
-        "**pixels**, so results depend on camera distance (the model is sensitive to scale, see Robustness Lab). "
-        "Only Jasmine and Gonen are known classes; 'Unknown' means unlike the training data, not adulterated.")
+ui.setup("Photo Analyzer", "📷", "Experimental: upload a photo of separated grains and get a decision for each one")
+ui.notice("Use a plain, contrasting background and grains that do not touch. Measurements are in <b>pixels</b>, so results depend on "
+          "camera distance (see Robustness Lab). Only Jasmine and Gonen are known classes; Unknown means unlike the training data, not adulterated.", "blue")
 up = st.file_uploader("Grain photo", type=["jpg", "jpeg", "png"])
 if up is None:
     st.stop()
@@ -32,17 +32,20 @@ BGR = {"Jasmine": (50, 125, 46), "Gonen": (192, 101, 21), "Needs Inspection": (0
 vis = img.copy()
 for c, d in zip(cnts, res.decision):
     cv2.drawContours(vis, [c], -1, BGR[d], 3)
+counts = res.decision.value_counts()
 c1, c2 = st.columns([2, 1])
 c1.image(cv2.cvtColor(vis, cv2.COLOR_BGR2RGB), caption="Outline colour = decision", width="stretch")
-counts = res.decision.value_counts()
 with c2:
-    st.metric("Grains found", len(res))
-    for k in ["Jasmine", "Gonen", "Needs Inspection", "Unknown"]:
-        n = int(counts.get(k, 0))
-        st.markdown(f"<span style='color:{COLORS[k]};font-weight:700'>{k}: {n} ({100*n/len(res):.0f}%)</span>", unsafe_allow_html=True)
-    st.caption(f"Shape check flags {int(res.shape_check_flag.sum())} grain(s) as unlike D1 shapes.")
+    st.markdown(ui.stat(len(res), "grains found"), unsafe_allow_html=True)
+    fig = go.Figure(go.Pie(labels=list(counts.index), values=list(counts.values), hole=.6,
+                           marker=dict(colors=[COLORS[k] for k in counts.index]), textinfo="label+percent"))
+    fig.update_layout(showlegend=False)
+    st.plotly_chart(ui.style_fig(fig, 280), width="stretch")
+    st.markdown(ui.chip(f"Shape check flags {int(res.shape_check_flag.sum())} grain(s)", "warn" if res.shape_check_flag.any() else "ok"), unsafe_allow_html=True)
     if len(res) < 5:
         st.caption("Few grains: percentages are not reliable.")
 out = pd.concat([feats.round(3), res[["decision", "p_jasmine", "conformal_set", "ood_flag", "shape_check_flag"]]], axis=1)
 st.dataframe(out, width="stretch")
 st.download_button("Download per-grain CSV", out.to_csv(index=False), "photo_grains.csv", "text/csv")
+
+ui.footer()
