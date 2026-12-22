@@ -1,6 +1,7 @@
-"""Design system: dark 'instrument' theme, inline SVG icons, hero illustration, Plotly helpers. No emoji."""
+"""Design system: dark 'instrument' theme (default) and a light theme, inline SVG icons, hero illustration, Plotly helpers. No emoji."""
 import plotly.graph_objects as go
 import streamlit as st
+from streamlit import config as st_config
 
 # --- colour tokens -------------------------------------------------------------
 PALETTE = {"Jasmine": "#34d399", "Gonen": "#60a5fa", "Needs Inspection": "#fbbf24", "Unknown": "#f87171"}
@@ -171,10 +172,78 @@ HERO_ART = """
 """
 
 
+# --- light theme: overrides on top of the dark CSS above ---------------------------
+LIGHT_CSS = """
+<style>
+:root { --g:#047857; --lime:#4d7c0f; --ink:#14231a; --muted:#56695d; --line:#d9e5dd; --surf:#ffffff; --bg:#f5f9f6; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg,#ffffff 0%,#eef5f0 100%); }
+.brand b, .card h4, .step b, .outcome h4, .stat .v, .hero h1, .pagehead .ttl, .verdict .big { color:#0f1f16; }
+.pagehead h1 { color:#0f1f16 !important; }
+.hero { border-color:rgba(4,120,87,.22); background: radial-gradient(520px 300px at 82% 40%, rgba(52,211,153,.22), transparent 65%), linear-gradient(135deg,#ffffff 0%,#ecf6f0 100%);
+  box-shadow: 0 24px 60px rgba(20,60,40,.10); }
+.hero:before { background-image: linear-gradient(rgba(4,80,55,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(4,80,55,.07) 1px, transparent 1px); }
+.hero h1 em { background:linear-gradient(90deg,#047857,#4d7c0f); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero p, .verdict .sub { color:#3f5347; }
+.hero svg.art rect[fill="#0b140f"] { fill:#ffffff; }
+.hero svg.art text[fill="#8aa093"] { fill:#56695d; }
+.hero svg.art text[fill="#34d399"], .hero svg.art text[fill="#6ee7b7"] { fill:#047857; }
+.hero svg.art text[fill="#d7e6dc"] { fill:#14231a; }
+.pill { color:#065f46; }
+.card, .stat, div[data-testid="stMetric"] { background:#ffffff; }
+.card, .stat, .step, .outcome, div[data-testid="stMetric"] { box-shadow:0 4px 16px rgba(20,60,40,.06); }
+.card p, .card li, .outcome p { color:#4a5d51; }
+.card:hover { box-shadow:0 14px 32px rgba(20,60,40,.12); }
+.verdict { box-shadow:0 16px 40px rgba(20,60,40,.10); }
+.chip.ok { color:#047857; } .chip.warn { color:#92400e; } .chip.bad { color:#b91c1c; } .chip.info { color:#1d4ed8; }
+.notice.amber { color:#78350f; background:rgba(251,191,36,.14); border-color:rgba(180,83,9,.3); }
+.notice.blue { color:#1e3a8a; background:rgba(96,165,250,.12); border-color:rgba(37,99,235,.25); }
+.notice.red { color:#7f1d1d; background:rgba(248,113,113,.12); border-color:rgba(185,28,28,.28); }
+[data-testid="stExpander"] { background:#ffffff; }
+[data-testid="stImage"] img { border:1px solid var(--line); }
+.footer { color:#6b7f72; }
+</style>
+"""
+
+THEMES = {
+    "dark": {"primaryColor": "#34d399", "backgroundColor": "#0a100d", "secondaryBackgroundColor": "#111a15",
+             "textColor": "#e6efe9", "borderColor": "#1f2e25"},
+    "light": {"primaryColor": "#047857", "backgroundColor": "#f5f9f6", "secondaryBackgroundColor": "#e9f2ec",
+              "textColor": "#14231a", "borderColor": "#d9e5dd"},
+}
+
+# chart colours per theme
+_CHART = {
+    "dark": {"text": "#cfe0d4", "strong": "#f4faf6", "muted": "#8aa093", "legend": "#9db3a3", "surf": "#111a15", "bg": "#0a100d",
+             "tick": "#3a4d41", "ticktext": "#6d8274", "grid": "rgba(255,255,255,.06)", "axis": "rgba(255,255,255,.1)", "fill": "rgba(255,255,255,.07)"},
+    "light": {"text": "#27392e", "strong": "#0f1f16", "muted": "#56695d", "legend": "#4a5d51", "surf": "#ffffff", "bg": "#f5f9f6",
+              "tick": "#9fb3a6", "ticktext": "#56695d", "grid": "rgba(15,31,22,.08)", "axis": "rgba(15,31,22,.18)", "fill": "rgba(15,31,22,.06)"},
+}
+
+
+def mode():
+    return "light" if st.get_option("theme.base") == "light" else "dark"
+
+
+def col(key):
+    return _CHART[mode()][key]
+
+
+def theme_switch():
+    """Sidebar toggle. Streamlit's theme is a server-wide setting, so the choice applies to every open tab."""
+    light = st.sidebar.toggle("Light theme", value=mode() == "light")
+    want = "light" if light else "dark"
+    if want != mode():
+        st_config.set_option("theme.base", want)
+        for k, v in THEMES[want].items():
+            st_config.set_option(f"theme.{k}", v)
+        st.rerun()
+
+
 # --- page scaffolding --------------------------------------------------------------
 def setup(title, icon_name, subtitle=""):
     st.set_page_config(page_title=title if title == "RiceTrust AI" else f"{title} - RiceTrust AI", page_icon=":material/grain:", layout="wide")
-    st.markdown(CSS, unsafe_allow_html=True)
+    theme_switch()
+    st.markdown(CSS + (LIGHT_CSS if mode() == "light" else ""), unsafe_allow_html=True)
     if title != "RiceTrust AI":
         st.markdown(f"<div class='pagehead'><div class='ic'>{icon(icon_name, 22, '#0a100d', 2)}</div>"
                     f"<div><div class='ttl'>{title}</div><span>{subtitle}</span></div></div>", unsafe_allow_html=True)
@@ -218,27 +287,27 @@ def footer():
 # --- charts ------------------------------------------------------------------------
 def style_fig(fig, h=340):
     fig.update_layout(height=h, margin=dict(l=10, r=10, t=44, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      font=dict(family="Inter, Segoe UI, sans-serif", color="#cfe0d4", size=13),
-                      title=dict(font=dict(size=15, color="#f1f7f3"), x=0.0),
-                      legend=dict(orientation="h", y=-0.18, font=dict(color="#9db3a3")),
-                      hoverlabel=dict(bgcolor="#111a15", bordercolor="#34d399", font_color="#e6efe9"))
-    fig.update_xaxes(gridcolor="rgba(255,255,255,.06)", zerolinecolor="rgba(255,255,255,.1)", linecolor="rgba(255,255,255,.1)")
-    fig.update_yaxes(gridcolor="rgba(255,255,255,.06)", zerolinecolor="rgba(255,255,255,.1)", linecolor="rgba(255,255,255,.1)")
+                      font=dict(family="Inter, Segoe UI, sans-serif", color=col("text"), size=13),
+                      title=dict(font=dict(size=15, color=col("strong")), x=0.0),
+                      legend=dict(orientation="h", y=-0.18, font=dict(color=col("legend"))),
+                      hoverlabel=dict(bgcolor=col("surf"), bordercolor="#34d399", font_color=col("strong")))
+    fig.update_xaxes(gridcolor=col("grid"), zerolinecolor=col("axis"), linecolor=col("axis"))
+    fig.update_yaxes(gridcolor=col("grid"), zerolinecolor=col("axis"), linecolor=col("axis"))
     return fig
 
 
 def donut(labels, values, h=320, center=""):
     fig = go.Figure(go.Pie(labels=labels, values=values, hole=.68, sort=False, textinfo="percent",
-                           marker=dict(colors=[PALETTE.get(k, "#64748b") for k in labels], line=dict(color="#0a100d", width=3))))
-    fig.update_layout(annotations=[dict(text=center, x=.5, y=.5, showarrow=False, font=dict(size=15, color="#8aa093"))])
+                           marker=dict(colors=[PALETTE.get(k, "#64748b") for k in labels], line=dict(color=col("bg"), width=3))))
+    fig.update_layout(annotations=[dict(text=center, x=.5, y=.5, showarrow=False, font=dict(size=15, color=col("muted")))])
     return style_fig(fig, h)
 
 
 def gauge(p_jasmine):
     fig = go.Figure(go.Indicator(
-        mode="gauge+number", value=p_jasmine * 100, number={"suffix": "%", "font": {"size": 44, "family": "JetBrains Mono", "color": "#f4faf6"}},
-        title={"text": "Calibrated P(Jasmine)", "font": {"size": 14, "color": "#8aa093"}},
-        gauge={"axis": {"range": [0, 100], "tickcolor": "#3a4d41", "tickfont": {"color": "#6d8274"}}, "bar": {"color": "#34d399", "thickness": 0.3},
+        mode="gauge+number", value=p_jasmine * 100, number={"suffix": "%", "font": {"size": 44, "family": "JetBrains Mono", "color": col("strong")}},
+        title={"text": "Calibrated P(Jasmine)", "font": {"size": 14, "color": col("muted")}},
+        gauge={"axis": {"range": [0, 100], "tickcolor": col("tick"), "tickfont": {"color": col("ticktext")}}, "bar": {"color": "#34d399", "thickness": 0.3},
                "bgcolor": "rgba(0,0,0,0)", "borderwidth": 0,
                "steps": [{"range": [0, 50], "color": "rgba(96,165,250,.22)"}, {"range": [50, 100], "color": "rgba(52,211,153,.16)"}],
                "threshold": {"line": {"color": "#fbbf24", "width": 3}, "thickness": 0.85, "value": 50}}))

@@ -72,10 +72,10 @@ with t2:
                                       line=dict(color=ui.PALETTE[name], width=2), opacity=.85))
     g = row.iloc[0] / med
     fig.add_trace(go.Scatterpolar(r=list(g) + [g.iloc[0]], theta=C.FEATURE_COLS + [C.FEATURE_COLS[0]], name="This grain",
-                                  line=dict(color="#f4faf6", width=3, dash="dot"), fill="toself", fillcolor="rgba(255,255,255,.07)"))
+                                  line=dict(color=ui.col("strong"), width=3, dash="dot"), fill="toself", fillcolor=ui.col("fill")))
     fig.update_layout(title="Each feature relative to the overall median (1.0)",
-                      polar=dict(bgcolor="rgba(0,0,0,0)", radialaxis=dict(range=[0.7, 1.35], showticklabels=False, gridcolor="rgba(255,255,255,.1)"),
-                                 angularaxis=dict(gridcolor="rgba(255,255,255,.1)")))
+                      polar=dict(bgcolor="rgba(0,0,0,0)", radialaxis=dict(range=[0.7, 1.35], showticklabels=False, gridcolor=ui.col("axis")),
+                                 angularaxis=dict(gridcolor=ui.col("axis"))))
     st.plotly_chart(ui.style_fig(fig, 450), width="stretch")
 with t3:
     m1, m2, m3, m4 = st.columns(4)
