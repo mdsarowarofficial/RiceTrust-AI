@@ -175,21 +175,21 @@ HERO_ART = """
 # --- light theme: overrides on top of the dark CSS above ---------------------------
 LIGHT_CSS = """
 <style>
-:root { --g:#047857; --lime:#4d7c0f; --ink:#14231a; --muted:#56695d; --line:#d9e5dd; --surf:#ffffff; --bg:#f5f9f6; }
-[data-testid="stSidebar"] { background: linear-gradient(180deg,#ffffff 0%,#eef5f0 100%); }
+:root { --g:#047857; --lime:#4d7c0f; --ink:#14231a; --muted:#56695d; --line:#dbd8cb; --surf:#f8f6ef; --bg:#eeece4; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg,#f8f6ef 0%,#e9e7de 100%); }
 .brand b, .card h4, .step b, .outcome h4, .stat .v, .hero h1, .pagehead .ttl, .verdict .big { color:#0f1f16; }
 .pagehead h1 { color:#0f1f16 !important; }
-.hero { border-color:rgba(4,120,87,.22); background: radial-gradient(520px 300px at 82% 40%, rgba(52,211,153,.22), transparent 65%), linear-gradient(135deg,#ffffff 0%,#ecf6f0 100%);
+.hero { border-color:rgba(4,120,87,.22); background: radial-gradient(520px 300px at 82% 40%, rgba(52,211,153,.22), transparent 65%), linear-gradient(135deg,#f8f6ef 0%,#ecefe4 100%);
   box-shadow: 0 24px 60px rgba(20,60,40,.10); }
 .hero:before { background-image: linear-gradient(rgba(4,80,55,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(4,80,55,.07) 1px, transparent 1px); }
 .hero h1 em { background:linear-gradient(90deg,#047857,#4d7c0f); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .hero p, .verdict .sub { color:#3f5347; }
-.hero svg.art rect[fill="#0b140f"] { fill:#ffffff; }
+.hero svg.art rect[fill="#0b140f"] { fill:#f8f6ef; }
 .hero svg.art text[fill="#8aa093"] { fill:#56695d; }
 .hero svg.art text[fill="#34d399"], .hero svg.art text[fill="#6ee7b7"] { fill:#047857; }
 .hero svg.art text[fill="#d7e6dc"] { fill:#14231a; }
 .pill { color:#065f46; }
-.card, .stat, div[data-testid="stMetric"] { background:#ffffff; }
+.card, .stat, div[data-testid="stMetric"] { background:#f8f6ef; }
 .card, .stat, .step, .outcome, div[data-testid="stMetric"] { box-shadow:0 4px 16px rgba(20,60,40,.06); }
 .card p, .card li, .outcome p { color:#4a5d51; }
 .card:hover { box-shadow:0 14px 32px rgba(20,60,40,.12); }
@@ -198,7 +198,7 @@ LIGHT_CSS = """
 .notice.amber { color:#78350f; background:rgba(251,191,36,.14); border-color:rgba(180,83,9,.3); }
 .notice.blue { color:#1e3a8a; background:rgba(96,165,250,.12); border-color:rgba(37,99,235,.25); }
 .notice.red { color:#7f1d1d; background:rgba(248,113,113,.12); border-color:rgba(185,28,28,.28); }
-[data-testid="stExpander"] { background:#ffffff; }
+[data-testid="stExpander"] { background:#f8f6ef; }
 [data-testid="stImage"] img { border:1px solid var(--line); }
 .footer { color:#6b7f72; }
 </style>
@@ -207,15 +207,15 @@ LIGHT_CSS = """
 THEMES = {
     "dark": {"primaryColor": "#34d399", "backgroundColor": "#0a100d", "secondaryBackgroundColor": "#111a15",
              "textColor": "#e6efe9", "borderColor": "#1f2e25"},
-    "light": {"primaryColor": "#047857", "backgroundColor": "#f5f9f6", "secondaryBackgroundColor": "#e9f2ec",
-              "textColor": "#14231a", "borderColor": "#d9e5dd"},
+    "light": {"primaryColor": "#047857", "backgroundColor": "#eeece4", "secondaryBackgroundColor": "#e6e4da",
+              "textColor": "#14231a", "borderColor": "#dbd8cb"},
 }
 
 # chart colours per theme
 _CHART = {
     "dark": {"text": "#cfe0d4", "strong": "#f4faf6", "muted": "#8aa093", "legend": "#9db3a3", "surf": "#111a15", "bg": "#0a100d",
              "tick": "#3a4d41", "ticktext": "#6d8274", "grid": "rgba(255,255,255,.06)", "axis": "rgba(255,255,255,.1)", "fill": "rgba(255,255,255,.07)"},
-    "light": {"text": "#27392e", "strong": "#0f1f16", "muted": "#56695d", "legend": "#4a5d51", "surf": "#ffffff", "bg": "#f5f9f6",
+    "light": {"text": "#27392e", "strong": "#0f1f16", "muted": "#56695d", "legend": "#4a5d51", "surf": "#f8f6ef", "bg": "#eeece4",
               "tick": "#9fb3a6", "ticktext": "#56695d", "grid": "rgba(15,31,22,.08)", "axis": "rgba(15,31,22,.18)", "fill": "rgba(15,31,22,.06)"},
 }
 
